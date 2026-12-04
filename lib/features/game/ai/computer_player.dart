@@ -4,6 +4,11 @@ import '../../../core/models/computer_difficulty.dart';
 import '../../../core/words/word_graph.dart';
 
 /// The computer opponent.
+///
+/// One rule stands above its difficulty: when the target is a legal move, the
+/// computer plays it and wins the round (D-030). Without that rule a round from
+/// TAPE to MAGS saw the human play MAPS — one letter from the target — and the
+/// computer answer HAPS, walking away from a ladder it could have finished.
 class ComputerPlayer {
   ComputerPlayer({
     required this.words,
@@ -29,32 +34,46 @@ class ComputerPlayer {
     if (moves.isEmpty) {
       return null;
     }
+    // Finishing beats every difficulty's habit: a computer that can play the
+    // target does, at every strength (D-030).
+    if (moves.contains(target)) {
+      return target;
+    }
     if (difficulty == ComputerDifficulty.easy) {
       return moves[_random.nextInt(moves.length)];
     }
-    // Distances to the target, with played words removed so the search cannot
-    // route through a word the rules would refuse.
-    final Map<String, int> toTarget =
-        graph.distancesFrom(target, maxDepth: 8, exclude: played);
-    if (difficulty == ComputerDifficulty.hard) {
-      String best = moves.first;
-      int bestDistance = toTarget[best] ?? 99;
-      for (final String move in moves.skip(1)) {
-        final int distance = toTarget[move] ?? 99;
-        if (distance < bestDistance) {
-          best = move;
-          bestDistance = distance;
-        }
+    // "Closer" is counted in moves through the list, never in matching letters:
+    // an underline says nothing about whether a word still has a route.
+    //
+    // The distance is read off the moves themselves. The old code asked for the
+    // current word's own distance from a map that excluded it (it is on the
+    // ladder), got null, treated that as 99 and so every move looked "closer"
+    // — which is how Normal played at random and answered HAPS. A move's
+    // distance is the step being chosen here, so no separate "here" is needed.
+    //
+    // Hard keeps the words already played out of its search, so it never steps
+    // onto a word whose only way back to the target runs through a used-up word.
+    final bool keepsRoutesOpen = difficulty == ComputerDifficulty.hard;
+    final Map<String, int> toTarget = graph.distancesFrom(
+      target,
+      maxDepth: 8,
+      exclude: keepsRoutesOpen ? played : const <String>{},
+    );
+    int distanceOf(String word) => toTarget[word] ?? 99;
+    int best = distanceOf(moves.first);
+    for (final String move in moves.skip(1)) {
+      final int distance = distanceOf(move);
+      if (distance < best) {
+        best = distance;
       }
-      return best;
     }
-    // Normal: any move that gets closer to the target, else a legal move.
-    final int here = toTarget[current] ?? 99;
-    final List<String> closer = moves
-        .where((String move) => (toTarget[move] ?? 99) < here)
+    final List<String> closest = moves
+        .where((String move) => distanceOf(move) == best)
         .toList(growable: false);
-    return closer.isEmpty
-        ? moves[_random.nextInt(moves.length)]
-        : closer[_random.nextInt(closer.length)];
+    // Hard takes the first of the closest words; Normal picks one at random so
+    // two rounds on the same pair are not identical.
+    return keepsRoutesOpen
+        ? closest.first
+        : closest[_random.nextInt(closest.length)];
   }
 }

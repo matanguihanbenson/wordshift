@@ -24,6 +24,67 @@ void main() {
     );
   });
 
+  test('every difficulty finishes the ladder when the target is one letter away',
+      () {
+    // Riv's round, 4 Dec 2026: TAPE → TAPS → MAPS with MAGS as the target. The
+    // computer answered HAPS instead of MAGS and the round stalled (D-030).
+    const Set<String> words = <String>{
+      'TAPE',
+      'TAPS',
+      'MAPS',
+      'MAGS',
+      'HAPS',
+      'CAPS',
+      'GAPS',
+    };
+    for (final ComputerDifficulty difficulty in ComputerDifficulty.values) {
+      final ComputerPlayer computer = ComputerPlayer(
+        words: words,
+        difficulty: difficulty,
+        random: Random(7),
+      );
+      expect(
+        computer.chooseMove(
+          current: 'MAPS',
+          target: 'MAGS',
+          ladder: const <String>['TAPE', 'TAPS', 'MAPS'],
+        ),
+        'MAGS',
+        reason: '$difficulty must not walk away from a win',
+      );
+    }
+  });
+
+  test('normal plays a strictly closer word, not any reachable one', () {
+    // FARE is two steps from CORE; HIRE and WIRE are four. Normal used to call
+    // every reachable move "closer" and pick at random, so some seeds answered
+    // HIRE or WIRE (D-030).
+    const Set<String> words = <String>{
+      'FIRE',
+      'FARE',
+      'CARE',
+      'CORE',
+      'HIRE',
+      'WIRE',
+    };
+    for (int seed = 0; seed < 20; seed++) {
+      final ComputerPlayer computer = ComputerPlayer(
+        words: words,
+        difficulty: ComputerDifficulty.normal,
+        random: Random(seed),
+      );
+      expect(
+        computer.chooseMove(
+          current: 'FIRE',
+          target: 'CORE',
+          ladder: const <String>['FIRE'],
+        ),
+        'FARE',
+        reason: 'seed $seed must not step four moves away',
+      );
+    }
+  });
+
   test('every difficulty plays a legal, unplayed word', () {
     for (final ComputerDifficulty difficulty in ComputerDifficulty.values) {
       final ComputerPlayer computer = ComputerPlayer(
