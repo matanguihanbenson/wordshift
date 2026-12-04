@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_strings.dart';
+import '../../core/models/game_mode.dart';
+import '../../core/models/game_snapshot.dart';
 import '../../core/storage/game_store.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../shared/widgets/ladder_view.dart';
@@ -54,9 +56,15 @@ class _RoundEndScreenState extends State<RoundEndScreen> {
         builder: (_) => SetupScreen(
           store: widget.store,
           words: widget.words,
-          names: widget.controller.names,
-          score: widget.controller.score,
-          history: widget.controller.history,
+          mode: widget.controller.mode,
+          snapshot: GameSnapshot(
+            inProgress: null,
+            score: widget.controller.score,
+            names: widget.controller.names,
+            history: widget.controller.history,
+            soloPoints: widget.controller.soloPoints,
+            pvpPoints: widget.controller.pvpPoints,
+          ),
         ),
       ),
       (Route<void> route) => route.isFirst,
@@ -71,6 +79,13 @@ class _RoundEndScreenState extends State<RoundEndScreen> {
     final String result = controller.endedByConcession
         ? AppStrings.winnerByConcession(winner)
         : AppStrings.winnerReachedTarget(winner, controller.target);
+    // Beating the computer earns solo points; the computer winning earns none.
+    final int gained = controller.mode == GameMode.computer
+        ? (winner == 1 ? 1 : 0)
+        : 1;
+    final String pointsLine = gained == 0
+        ? AppStrings.pointsLine(controller.soloPoints, controller.pvpPoints)
+        : '${AppStrings.pointEarned(controller.mode == GameMode.computer ? 'solo' : 'PvP', gained)}  ·  ${AppStrings.pointsLine(controller.soloPoints, controller.pvpPoints)}';
     return Scaffold(
       appBar: AppBar(title: const Text(AppStrings.roundEndTitle)),
       body: SafeArea(
@@ -78,11 +93,21 @@ class _RoundEndScreenState extends State<RoundEndScreen> {
           padding: const EdgeInsets.all(DesignTokens.gap),
           child: Column(
             children: <Widget>[
-              Text(
-                result,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
+              // The win lands with a short scale-in rather than appearing
+              // flat, which is the celebration the D-016 direction asks for
+              // without inventing a palette.
+              TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0.7, end: 1),
+                duration: const Duration(milliseconds: 400),
+                curve: Curves.easeOutBack,
+                builder: (BuildContext context, double scale, Widget? child) =>
+                    Transform.scale(scale: scale, child: child),
+                child: Text(
+                  result,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               const SizedBox(height: DesignTokens.gap / 2),
@@ -90,6 +115,8 @@ class _RoundEndScreenState extends State<RoundEndScreen> {
                 AppStrings.moveCount(controller.moveCount),
                 style: theme.textTheme.bodyMedium,
               ),
+              const SizedBox(height: DesignTokens.gap / 4),
+              Text(pointsLine, style: theme.textTheme.titleSmall),
               const SizedBox(height: DesignTokens.gap),
               Expanded(child: LadderView(rows: controller.ladder)),
               const SizedBox(height: DesignTokens.gap),

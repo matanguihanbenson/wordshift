@@ -31,7 +31,19 @@ abstract final class AppStrings {
   static const String loadingFailed = 'The word list could not be loaded.';
   static const String retry = 'Try again';
 
+  static const String computerName = 'Computer';
+  static const String difficultyLabel = 'Difficulty';
+  static const String shufflePair = 'Shuffle pair';
+  static const String thinking = 'Computer is thinking…';
+  static const String pairGenerationFailed =
+      'No pair could be generated for that length. Try another length.';
+
   static String defaultPlayerName(int player) => 'Player $player';
+
+  static String pointsLine(int solo, int pvp) => 'Solo $solo · PvP $pvp';
+
+  static String pointEarned(String kind, int points) =>
+      '+$points $kind point${points == 1 ? '' : 's'}';
 
   static String turnBanner(int player) => "Player $player's turn";
 

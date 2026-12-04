@@ -1,0 +1,134 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wordshift/core/models/computer_difficulty.dart';
+import 'package:wordshift/core/models/game_mode.dart';
+import 'package:wordshift/core/models/word_pair.dart';
+import 'package:wordshift/core/storage/game_store.dart';
+import 'package:wordshift/features/game/game_controller.dart';
+
+import '../../support/game_fixture.dart';
+
+Future<GameController> _round({
+  required GameMode mode,
+  Set<String> words = fixtureWords,
+  WordPair pair = const WordPair('FIRE', 'SOUR'),
+  ComputerDifficulty difficulty = ComputerDifficulty.hard,
+}) async {
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  return GameController.start(
+    store: GameStore(),
+    wordList: words,
+    pair: pair,
+    names: const <String>['Riv', 'Friend'],
+    mode: mode,
+    difficulty: difficulty,
+  );
+}
+
+bool _oneLetterApart(String a, String b) {
+  if (a.length != b.length) {
+    return false;
+  }
+  int differences = 0;
+  for (int i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) {
+      differences++;
+    }
+  }
+  return differences == 1;
+}
+
+void main() {
+  group('computer mode', () {
+    test('names the second player Computer', () async {
+      final GameController controller = await _round(mode: GameMode.computer);
+      expect(controller.names[1], 'Computer');
+      expect(controller.isComputerTurn, isFalse,
+          reason: 'the human starts the round');
+    });
+
+    test('hands the turn to the computer after a human move', () async {
+      final GameController controller = await _round(mode: GameMode.computer);
+      play(controller, 'TIRE');
+      await controller.submit();
+      expect(controller.currentPlayer, 2);
+      expect(controller.isComputerTurn, isTrue);
+    });
+
+    test('plays a legal move when its turn is stepped', () async {
+      final GameController controller = await _round(mode: GameMode.computer);
+      play(controller, 'TIRE');
+      await controller.submit();
+      await controller.playComputerTurn();
+
+      expect(controller.ladder.length, 3);
+      final String answer = controller.ladder.last.word;
+      expect(fixtureWords, contains(answer));
+      expect(answer, isNot('TIRE'));
+      expect(answer, isNot('FIRE'));
+      expect(_oneLetterApart('TIRE', answer), isTrue);
+      expect(controller.currentPlayer, 1);
+    });
+
+    test('a stuck computer concedes the round to the human', () async {
+      // TIRE's only neighbour is the played FIRE, so the computer has no move.
+      final GameController controller = await _round(
+        mode: GameMode.computer,
+        words: <String>{'FIRE', 'TIRE', 'SORE'},
+        pair: const WordPair('FIRE', 'SORE'),
+      );
+      play(controller, 'TIRE');
+      await controller.submit();
+      await controller.playComputerTurn();
+
+      expect(controller.isRoundOver, isTrue);
+      expect(controller.winner, 1);
+      expect(controller.endedByConcession, isTrue);
+      expect(controller.soloPoints, 1);
+      expect(controller.pvpPoints, 0);
+    });
+
+    test('losing to the computer earns no points', () async {
+      // The human plays FORE, leaving the computer CORE one letter away.
+      final GameController controller = await _round(
+        mode: GameMode.computer,
+        words: <String>{'FIRE', 'FORE', 'CORE'},
+        pair: const WordPair('FIRE', 'CORE'),
+      );
+      play(controller, 'FORE');
+      await controller.submit();
+      expect(controller.isComputerTurn, isTrue);
+      await controller.playComputerTurn();
+
+      expect(controller.isRoundOver, isTrue);
+      expect(controller.winner, 2);
+      expect(controller.soloPoints, 0);
+      expect(controller.pvpPoints, 0);
+    });
+  });
+
+  group('points', () {
+    test('a two-player win earns a PvP point, not a solo one', () async {
+      final GameController controller = await _round(mode: GameMode.twoPlayers);
+      for (final String word in <String>['TIRE', 'TORE', 'TORR', 'TOUR', 'SOUR']) {
+        play(controller, word);
+        await controller.submit();
+      }
+      expect(controller.isRoundOver, isTrue);
+      expect(controller.pvpPoints, 1);
+      expect(controller.soloPoints, 0);
+    });
+
+    test('a rematch keeps both totals', () async {
+      final GameController controller = await _round(mode: GameMode.twoPlayers);
+      for (final String word in <String>['TIRE', 'TORE', 'TORR', 'TOUR', 'SOUR']) {
+        play(controller, word);
+        await controller.submit();
+      }
+      await controller.rematch();
+      expect(controller.isRoundOver, isFalse);
+      expect(controller.pvpPoints, 1);
+      expect(controller.soloPoints, 0);
+    });
+  });
+}

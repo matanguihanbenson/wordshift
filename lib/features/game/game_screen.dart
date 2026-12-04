@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_strings.dart';
@@ -54,6 +56,11 @@ class _GameScreenState extends State<GameScreen> {
           snapshot: widget.restore!,
         );
     _ownsController = widget.controller == null;
+    // A resumed round can be sitting on the computer's turn, so the pause runs
+    // once after the first frame instead of waiting for a tap that cannot come.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_computerTurnIfNeeded());
+    });
   }
 
   @override
@@ -83,6 +90,27 @@ class _GameScreenState extends State<GameScreen> {
 
   Future<void> _submit() async {
     await _controller.submit();
+    if (!mounted) {
+      return;
+    }
+    if (_controller.isRoundOver) {
+      _openRoundEnd();
+      return;
+    }
+    await _computerTurnIfNeeded();
+  }
+
+  /// Gives the computer its turn after a short beat, so the player can read the
+  /// word they just played before it answers (D-024).
+  Future<void> _computerTurnIfNeeded() async {
+    if (!mounted || !_controller.isComputerTurn) {
+      return;
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    if (!mounted) {
+      return;
+    }
+    await _controller.playComputerTurn();
     if (!mounted) {
       return;
     }
@@ -151,11 +179,20 @@ class _GameScreenState extends State<GameScreen> {
                         ? ''
                         : AppStrings.rejectionMessage(_controller.rejection!),
                   ),
-                  TurnBanner(
-                    player: _controller.currentPlayer,
-                    name: _controller
-                        .names[_controller.currentPlayer - 1],
-                  ),
+                  if (_controller.isComputerTurn)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        AppStrings.thinking,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    )
+                  else
+                    TurnBanner(
+                      player: _controller.currentPlayer,
+                      name: _controller
+                          .names[_controller.currentPlayer - 1],
+                    ),
                   const SizedBox(height: DesignTokens.gap / 2),
                   Text(
                     AppStrings.moveCount(_controller.moveCount),
@@ -177,14 +214,17 @@ class _GameScreenState extends State<GameScreen> {
                     ),
                   ),
                   const SizedBox(height: DesignTokens.gap),
-                  PrimaryButton(label: AppStrings.submit, onPressed: _submit),
+                  PrimaryButton(
+                    label: AppStrings.submit,
+                    onPressed: _controller.isComputerTurn ? null : _submit,
+                  ),
                   const SizedBox(height: DesignTokens.gap / 2),
                   Row(
                     children: <Widget>[
                       Expanded(
                         child: PrimaryButton(
                           label: AppStrings.undo,
-                          onPressed: _undo,
+                          onPressed: _controller.isComputerTurn ? null : _undo,
                           secondary: true,
                         ),
                       ),
@@ -192,7 +232,7 @@ class _GameScreenState extends State<GameScreen> {
                       Expanded(
                         child: PrimaryButton(
                           label: AppStrings.concede,
-                          onPressed: _concede,
+                          onPressed: _controller.isComputerTurn ? null : _concede,
                           secondary: true,
                         ),
                       ),

@@ -1,8 +1,10 @@
+import 'computer_difficulty.dart';
+import 'game_mode.dart';
 import 'word_pair.dart';
 
-/// The on-device state written by `GameStore` (D-020, superseding D-018).
+/// The on-device state written by `GameStore` (D-020, extended by D-023).
 ///
-/// One JSON document under one key: the resumable round, both scores, both
+/// One JSON document under one key: the resumable round, both point totals, both
 /// names, and the write-only history the later leaderboard will sync.
 ///
 /// The stored ladder is words only. The §6.3 underlines are derived from the
@@ -14,17 +16,21 @@ class GameSnapshot {
     required this.score,
     required this.names,
     required this.history,
+    this.soloPoints = 0,
+    this.pvpPoints = 0,
   });
 
   const GameSnapshot.empty()
       : inProgress = null,
         score = const <int>[0, 0],
         names = const <String>['', ''],
-        history = const <ScoreRecord>[];
+        history = const <ScoreRecord>[],
+        soloPoints = 0,
+        pvpPoints = 0;
 
   /// Bumped only when the stored shape changes; an older record is discarded
   /// rather than guessed at, because the MVP has no migration.
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
 
   factory GameSnapshot.fromJson(Map<String, dynamic> json) {
     final Map<String, dynamic>? round =
@@ -42,13 +48,15 @@ class GameSnapshot {
           .map((dynamic record) =>
               ScoreRecord.fromJson(record as Map<String, dynamic>))
           .toList(growable: false),
+      soloPoints: json['soloPoints'] as int? ?? 0,
+      pvpPoints: json['pvpPoints'] as int? ?? 0,
     );
   }
 
   /// The round in progress, or null when no round is playable.
   final RoundSnapshot? inProgress;
 
-  /// Round wins per player. Index 0 is Player 1.
+  /// Round wins per player **in the current match**. Index 0 is Player 1.
   ///
   /// **Flagged gap:** §11 calls this the "match score" and shows it on Home,
   /// while D-011 makes a match a single round. The build keeps a running total
@@ -61,6 +69,15 @@ class GameSnapshot {
   /// Write-only in the MVP: the §12.2 hook for later leaderboard sync.
   final List<ScoreRecord> history;
 
+  /// Wins against the computer.
+  final int soloPoints;
+
+  /// Wins against another person on this device.
+  ///
+  /// These are the points that will feed a leaderboard, and only random online
+  /// matches will count when that exists (D-023); room-code games stay casual.
+  final int pvpPoints;
+
   Map<String, dynamic> toJson() => <String, dynamic>{
         'schemaVersion': schemaVersion,
         'inProgress': inProgress?.toJson(),
@@ -69,6 +86,8 @@ class GameSnapshot {
         'history': history
             .map((ScoreRecord record) => record.toJson())
             .toList(growable: false),
+        'soloPoints': soloPoints,
+        'pvpPoints': pvpPoints,
       };
 }
 
@@ -78,12 +97,18 @@ class RoundSnapshot {
     required this.pair,
     required this.words,
     required this.startPlayer,
+    this.mode = GameMode.twoPlayers,
+    this.difficulty,
   });
 
   factory RoundSnapshot.fromJson(Map<String, dynamic> json) => RoundSnapshot(
         pair: WordPair.fromJson(json['pair'] as Map<String, dynamic>),
         words: (json['ladder'] as List<dynamic>).cast<String>().toList(),
         startPlayer: json['startPlayer'] as int,
+        mode: GameMode.values.byName(json['mode'] as String? ?? 'twoPlayers'),
+        difficulty: json['difficulty'] == null
+            ? null
+            : ComputerDifficulty.values.byName(json['difficulty'] as String),
       );
 
   final WordPair pair;
@@ -95,10 +120,18 @@ class RoundSnapshot {
   /// The player who started this round; determines whose turn it is (E-8).
   final int startPlayer;
 
+  final GameMode mode;
+
+  /// Only set in [GameMode.computer]; kept so a resumed round is still played at
+  /// the difficulty it started at.
+  final ComputerDifficulty? difficulty;
+
   Map<String, dynamic> toJson() => <String, dynamic>{
         'pair': pair.toJson(),
         'ladder': words,
         'startPlayer': startPlayer,
+        'mode': mode.name,
+        'difficulty': difficulty?.name,
       };
 }
 
