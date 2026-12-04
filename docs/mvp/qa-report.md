@@ -51,3 +51,17 @@ The word list was loaded **lowercase** while every move is **uppercase**, so eve
 ## Not run, and why
 
 The app has never been launched. G-12 proves the pairs are solvable in the shipped list and the analyzer proves the code compiles; neither proves a round can be played, and C-10 still fails because no test suite exists in the repo.
+
+## Web target run — 5 Dec 2026
+
+The web platform files were added with `flutter create . --platforms=web --no-pub` (only `web/` kept; the template `test/`, `.metadata`, `.gitignore`, `.idea/` and `wordshift.iml` were removed, and `pubspec.lock` was restored after `flutter create` truncated it). `README.md` was byte-compared before and after and is unchanged.
+
+Served with `flutter run -d web-server --web-hostname=127.0.0.1 --web-port=8080` and loaded in a Chromium browser.
+
+**Renders:** Home (title, Play, How to play). Setup (two name fields, 3/4/5 length selector with 4 selected, all twenty 4-letter pairs as radio rows, Random pair, Start round). Assets resolve: `assets/assets/words/word_list.txt` 200 and `additions.txt` 200. No console errors or failed requests during load.
+
+**Not verified:** the board, round end and How to play screens. Input stopped reaching the engine after the first navigation — the preview tab is hidden, so Chromium pauses the animation frames Flutter needs, and synthetic DOM events are not a substitute for real input. Nothing here says those screens are broken; they were simply not seen.
+
+**Finding — the web build is not offline.** Loading fetches `https://fonts.gstatic.com/s/roboto/...` for the default Material font. D-007 and G-11 require no network use, so the web target fails that gate until Roboto is bundled as an asset (and D-016's font choice is made).
+
+**Finding — no accessibility tree.** Flutter's semantics placeholder sits at 1x1 off-screen (-1, -1), clicking it did not attach semantics, and no `flt-semantics` nodes were created. Screen readers therefore get nothing from the web build, and scripted/automated clicking cannot address widgets.
