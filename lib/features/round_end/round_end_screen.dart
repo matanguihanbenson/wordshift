@@ -93,20 +93,30 @@ class _RoundEndScreenState extends State<RoundEndScreen> {
           padding: const EdgeInsets.all(DesignTokens.gap),
           child: Column(
             children: <Widget>[
-              // The win lands with a short scale-in rather than appearing
-              // flat, which is the celebration the D-016 direction asks for
-              // without inventing a palette.
+              // The win lands with a short scale-in on a teal wash — the colour
+              // Chalk & Chai reserves for "correct" (D-027).
               TweenAnimationBuilder<double>(
                 tween: Tween<double>(begin: 0.7, end: 1),
                 duration: const Duration(milliseconds: 400),
                 curve: Curves.easeOutBack,
                 builder: (BuildContext context, double scale, Widget? child) =>
                     Transform.scale(scale: scale, child: child),
-                child: Text(
-                  result,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: DesignTokens.gap * 1.5,
+                    vertical: DesignTokens.gap,
+                  ),
+                  decoration: BoxDecoration(
+                    color: DesignTokens.teal.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Text(
+                    result,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: DesignTokens.teal,
+                    ),
                   ),
                 ),
               ),
