@@ -135,6 +135,14 @@ Riv pointed out that the computer now wastes turns on purpose and nothing tells 
 
 **Not done:** neither screen has been looked at since the line was added, so the layout around it is unverified.
 
+## Computer player reviewed — 5 Dec 2026
+
+The parity rule is now one pass: the moves that still reach the target, then the even ones, then whether the human can hold an even distance, with the closest odd word as the single fallback. The second filter that repeated the even test, the random tie-break on the closest word and the duplicated distance lookups are gone. The route guarantee is written where it is enforced: every candidate comes from the list the search proved still reaches the target, and the reply check only filters that list, so the approximation can miss an escape but cannot produce a move with no route.
+
+**Checks run:** `flutter analyze` → no issues. `flutter test` → **47 of 47 passed**, with a new test for the closest fallback (every way out an odd distance). `flutter build web --release` rebuilt the preview.
+
+**Not done:** still no round played against it on a device.
+
 **Not done:** no device, no widget or visual review, and the online modes are not built.
 
 ## Spec filed — 4 Dec 2026 (Phase 3)

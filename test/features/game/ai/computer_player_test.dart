@@ -88,6 +88,23 @@ void main() {
     );
   });
 
+  test('steps closest when every way out is an odd distance', () {
+    // FARE is two moves from CORE and FIRE is already played, so its only way
+    // out is one move away: the last word already belongs to the human, and the
+    // computer just keeps the ladder short (D-031).
+    const Set<String> words = <String>{'FIRE', 'FARE', 'CARE', 'CORE'};
+    final ComputerPlayer computer =
+        ComputerPlayer(words: words, random: Random(1));
+    expect(
+      computer.chooseMove(
+        current: 'FARE',
+        target: 'CORE',
+        ladder: const <String>['FIRE', 'FARE'],
+      ),
+      'CARE',
+    );
+  });
+
   test('plays a legal, unplayed word', () {
     final ComputerPlayer computer =
         ComputerPlayer(words: _words, random: Random(5));

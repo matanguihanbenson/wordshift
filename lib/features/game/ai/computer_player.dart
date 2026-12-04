@@ -4,13 +4,11 @@ import '../../../core/words/word_graph.dart';
 
 /// The computer opponent (D-031): one strength, and it plays for the last word.
 ///
-/// Taking the win it can see is only the first rule. The round ends when someone
-/// *plays* the target, and the target falls on the move whose number equals the
-/// distance left. So the player to move wins when that distance is odd and loses
-/// when it is even — and because a letter that already differs can be changed to
-/// another wrong letter (§6.2 allows it), a player can keep the distance and
-/// hand the parity to the other side. That lateral move is the whole game, so
-/// the computer uses it instead of walking the shortest path for its own sake.
+/// The round ends when someone *plays* the target, and the target falls on the
+/// move whose number equals the distance left, so the player to move wins on an
+/// odd distance and loses on an even one. §6.2 allows changing a letter that is
+/// already wrong for another wrong letter, which holds the distance and hands
+/// that parity over — the lateral move this opponent plays.
 class ComputerPlayer {
   ComputerPlayer({required this.words, Random? random})
       : _random = random ?? Random();
@@ -35,59 +33,52 @@ class ComputerPlayer {
     if (moves.contains(target)) {
       return target;
     }
-    // Distances with the played words kept out of the search, so a chosen move
-    // never walks onto a word whose only way back to the target is used up.
+    // Played words stay out of the search, so every candidate below has a route
+    // to the target the game can still walk (D-030). Every branch picks from
+    // that list and none adds to it.
     final Map<String, int> toTarget =
         graph.distancesFrom(target, maxDepth: 8, exclude: played);
-    final List<String> open = moves
+    final List<String> reachable = moves
         .where((String move) => toTarget.containsKey(move))
         .toList(growable: false);
-    if (open.isEmpty) {
-      // The ladder has already lost every route to the target. No move can win
-      // now, so play anything legal and let the humans' undo sort it out.
+    if (reachable.isEmpty) {
+      // Only a human who cut the route can get here. No move can win now, so
+      // make any legal one and leave the round to Undo.
       return moves[_random.nextInt(moves.length)];
     }
-    // Hand over an even distance: the human then faces a loss (the target would
-    // land on the computer's move) unless they can hand an even distance back.
-    final List<String> decided = open
-        .where((String move) =>
-            toTarget[move]!.isEven &&
-            !_humanCanHandItBack(graph, move, toTarget, played))
-        .toList(growable: false);
-    if (decided.isNotEmpty) {
-      return decided[_random.nextInt(decided.length)];
-    }
-    // Otherwise keep the parity argument as far as it goes, and close what is
-    // left. A move that is equally good on both counts is picked at random so
-    // two rounds on the same pair do not play out word for word the same.
-    final List<String> even = open
+    final List<String> even = reachable
         .where((String move) => toTarget[move]!.isEven)
         .toList(growable: false);
-    if (even.isNotEmpty) {
-      return even[_random.nextInt(even.length)];
+    if (even.isEmpty) {
+      // Every way out is an odd distance away, so the last word is already the
+      // human's: keep the ladder as short as it can be.
+      return _closest(reachable, toTarget);
     }
-    int best = toTarget[open.first]!;
-    for (final String move in open.skip(1)) {
-      final int distance = toTarget[move]!;
-      if (distance < best) {
-        best = distance;
-      }
-    }
-    final List<String> closest = open
-        .where((String move) => toTarget[move] == best)
+    // An even distance handed over loses the human the race, unless they can
+    // hold an even distance themselves.
+    final List<String> decided = even
+        .where((String move) =>
+            !_humanCanHoldEven(graph, move, toTarget, played))
         .toList(growable: false);
-    return closest[_random.nextInt(closest.length)];
+    final List<String> pick = decided.isEmpty ? even : decided;
+    return pick[_random.nextInt(pick.length)];
   }
+
+  /// The nearest of [moves]; the first one wins a tie.
+  static String _closest(List<String> moves, Map<String, int> distances) =>
+      moves.reduce((String a, String b) =>
+          distances[b]! < distances[a]! ? b : a);
 
   /// True when a legal reply leaves the human an even distance to the target,
   /// which takes the last word back off the computer.
   ///
-  /// The distances are the ones already computed this turn, so a reply is judged
-  /// by the route it had before the computer's move. That keeps the lookahead to
-  /// one search per turn instead of one per candidate, at the cost of being
-  /// approximate where the two differ; it only decides between moves that are
-  /// already equally even.
-  bool _humanCanHandItBack(
+  /// The reply is judged by the turn's own distance map, so a reply whose only
+  /// route runs back through the candidate is read as d(candidate) + 1 — odd,
+  /// because only even candidates reach this check. An even reply therefore
+  /// always has a route of its own, and the approximation can only miss an
+  /// escape, never invent one. It also never widens the choice: the candidates
+  /// were already filtered to words with a route.
+  bool _humanCanHoldEven(
     WordGraph graph,
     String word,
     Map<String, int> toTarget,
