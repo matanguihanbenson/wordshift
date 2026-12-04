@@ -104,6 +104,16 @@ abstract final class AppStrings {
   static String rejectionMessage(MoveRejection rejection) =>
       rejectionMessages[rejection] ?? '';
 
+  /// **DRAFT COPY — agent-written, no spec defines it (flagged in
+  /// DECISIONS.md).** The sideways move is legal under §6.2 but the spec never
+  /// says so, and the computer uses it (D-031), which leaves a player unable to
+  /// tell whether it is allowed or why. One string, shown in How to play and on
+  /// Round end, so a rewrite by riv or Marcus is a one-line edit.
+  static const String sidewaysMoveNote =
+      'A turn does not have to move you closer. You may change a letter that is '
+      'already wrong for another wrong letter; it holds your distance, and that '
+      'can decide who plays the last word.';
+
   /// §7.5 in short form. No video, no animation.
   static const List<String> howToPlaySteps = <String>[
     'You and a friend share one phone. Take turns.',

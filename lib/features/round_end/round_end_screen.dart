@@ -133,6 +133,16 @@ class _RoundEndScreenState extends State<RoundEndScreen> {
               ),
               const SizedBox(height: DesignTokens.gap / 4),
               Text(pointsLine, style: theme.textTheme.titleSmall),
+              const SizedBox(height: DesignTokens.gap / 2),
+              // Explains a rung that did not move closer, which the computer now
+              // plays on purpose (D-031). Draft copy: AppStrings.sidewaysMoveNote.
+              Text(
+                AppStrings.sidewaysMoveNote,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
               const SizedBox(height: DesignTokens.gap),
               Expanded(child: LadderView(rows: controller.ladder)),
               const SizedBox(height: DesignTokens.gap),

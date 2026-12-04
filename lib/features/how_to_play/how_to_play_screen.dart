@@ -21,6 +21,18 @@ class HowToPlayScreen extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: DesignTokens.gap),
               child: Text('• $step', style: theme.textTheme.bodyLarge),
             ),
+          // The sideways move is legal but unmentioned in the rules text, so it
+          // gets its own line rather than joining the numbered list (draft copy,
+          // see AppStrings).
+          Padding(
+            padding: const EdgeInsets.only(bottom: DesignTokens.gap),
+            child: Text(
+              AppStrings.sidewaysMoveNote,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ),
           const Divider(),
           Text(
             AppStrings.howToPlayExample,

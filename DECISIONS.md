@@ -67,6 +67,7 @@ Next unused ID: **D-033**.
 - **The common filter is a heuristic, not a guarantee.** The corpus counts names, product strings and junk as ordinary tokens, so a few odd words still pass every filter (`DOW` from Dow Jones, `HONG`); the 3-letter pool is the smallest and its pairs are the oddest. Nothing here is wrong, but if a target still looks unfair to riv, the dial is the count threshold in `tool/build_common_words.dart`, and that is her call.
 - **The corpus is a licensing question for release.** `count_1w.txt` is Norvig's count file derived from the Google Web Trillion Word Corpus. A derived 6,000-word list is what ships, and the provenance is recorded in the tool; whether that is acceptable for a store release is a decision for riv and Marcus, not the agent.
 - **The common list is unverified against the app.** The pair generator is tested against fixtures, and a sampling script over the real assets produced pairs in range for 3, 4 and 5 letters with no failures, but no round has been played on a device since the change.
+- **The sideways-move line is agent-written draft copy.** `AppStrings.sidewaysMoveNote` explains a move §6.2 allows but the rules text never mentions, and the computer now plays on purpose (D-031). It appears in How to play and on Round end, and it is marked **DRAFT** in `app_strings.dart` so a rewrite is one line. This is not a decision and not spec copy: riv or Marcus should replace the wording, and the How to play list (§7.5) has no step for it.
 
 - ~~**A round's winner is fixed before it starts.**~~ **Wrong as written — corrected 5 Dec 2026.** The claim was that every move flips the parity of the matching letters, so nothing a player does can change who takes the last word. That is false: a move on a letter that already differs leaves the match count alone. Holding the distance that way and handing it over is the only real decision in a round (D-031), and the correction is the reason the computer plays for it.
 - ~~**Normal and Hard are close in strength.**~~ **Closed by D-031**: the setting is gone and there is one strength.
@@ -125,6 +126,14 @@ Now `tool/build_common_words.dart` writes `assets/words/common_words.txt` from c
 **Checks run:** `flutter analyze` → no issues. `flutter test` → **46 of 46 passed**, including two new generator tests — the path is proven inside the common set, and a pair is still offered when the common set cannot connect the endpoints. A one-off sampling script over the real assets (deleted afterwards) generated 10 pairs per length with 0 failures; samples included `QUIET → GUILD`, `FLOOD → BLACK`, `MAPS → HOPE`.
 
 **Not done:** no round played on a device since the change, and the remaining odd short words (`DOW`, `HONG`) are recorded as a gap rather than tuned without riv's eye.
+
+## Explaining the sideways move — 5 Dec 2026
+
+Riv pointed out that the computer now wastes turns on purpose and nothing tells a player that is legal or why. One draft string, `AppStrings.sidewaysMoveNote`, is shown in **How to play** (under the steps, in italics) and on the **Round end** screen (under the move count), so the wording is a one-line change. It is flagged DRAFT in the strings file and in the gaps above, because no spec defines this copy.
+
+**Checks run:** `flutter analyze` → no issues. `flutter test` → **46 of 46 passed**. `flutter build web --release` rebuilt the preview.
+
+**Not done:** neither screen has been looked at since the line was added, so the layout around it is unverified.
 
 **Not done:** no device, no widget or visual review, and the online modes are not built.
 
