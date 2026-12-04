@@ -28,7 +28,6 @@ abstract final class AppStrings {
   static const String rematch = 'Rematch';
   static const String newPair = 'New pair';
 
-  static const String loadingWords = 'Loading the word list…';
   static const String loadingFailed = 'The word list could not be loaded.';
   static const String retry = 'Try again';
 
@@ -52,9 +51,6 @@ abstract final class AppStrings {
       'Player $player wins by concession.';
 
   static const String roundEndTitle = 'Round over';
-
-  static String playedWinningWord(int player, String word) =>
-      'Player $player played $word.';
 
   /// §10: one plain message per rejection, nothing else.
   static const Map<MoveRejection, String> rejectionMessages =

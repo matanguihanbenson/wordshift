@@ -14,7 +14,4 @@ abstract final class DesignTokens {
 
   /// Duration of the tile pop on a valid move (§2, D-016 direction).
   static const Duration tilePop = Duration(milliseconds: 200);
-
-  /// Duration of the celebration on a win.
-  static const Duration celebration = Duration(milliseconds: 600);
 }

@@ -139,11 +139,10 @@ class _GameScreenState extends State<GameScreen> {
                   const SizedBox(height: DesignTokens.gap),
                   Expanded(
                     child: LadderView(
-                      rows: _controller.ladder,
-                      draftLetters: _controller.currentLetters,
-                      draftMatches: _controller.currentMatches,
+                      rows: _controller.displayLadder,
                       selectedIndex: _controller.selectedIndex,
                       onTileTap: _selectTile,
+                      editableLast: true,
                     ),
                   ),
                   MessageBar(

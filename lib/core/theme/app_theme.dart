@@ -30,7 +30,6 @@ ThemeData buildAppTheme() {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(shape: tileShape),
     ),
-    cardTheme: CardThemeData(shape: tileShape),
     inputDecorationTheme: InputDecorationTheme(
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(DesignTokens.tileRadius),

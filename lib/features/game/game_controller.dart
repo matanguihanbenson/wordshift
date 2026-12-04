@@ -31,7 +31,7 @@ class GameController extends ChangeNotifier {
         _history = seed.history,
         _startPlayer = seed.startPlayer,
         _ladder = seed.ladder {
-    _letters = List<String>.of(currentWord.split(''));
+    _letters = List<String>.of(_currentWord.split(''));
   }
 
   factory GameController.start({
@@ -66,28 +66,23 @@ class GameController extends ChangeNotifier {
   }) {
     final RoundSnapshot round = snapshot.inProgress!;
     final String target = round.pair.target;
-    final List<LadderWord> ladder = round.ladder
-        .map((LadderWordJson row) =>
-            LadderWord(row.word, row.matches).restoreMatches(target))
-        .toList();
-    // A restored ladder must still start at rung 1 with the start word, so a
-    // stored record that lost it is repaired to the locked shape rather than
-    // resumed with the start word missing.
-    if (ladder.isEmpty || ladder.first.word != round.pair.start) {
-      ladder.insert(
-        0,
-        LadderWord(round.pair.start, matchFlags(round.pair.start, target)),
-      );
+    final List<String> words = List<String>.of(round.words);
+    // Rung 1 must be the start word (D-017), so a stored ladder that lost it is
+    // repaired to the locked shape rather than resumed without it.
+    if (words.isEmpty || words.first != round.pair.start) {
+      words.insert(0, round.pair.start);
     }
     return GameController._(_Seed(
       store: store,
       wordList: wordList,
-      pair: WordPair(round.pair.start, target),
+      pair: round.pair,
       names: _resolveNames(snapshot.names),
       score: List<int>.of(snapshot.score),
       history: List<ScoreRecord>.of(snapshot.history),
       startPlayer: round.startPlayer,
-      ladder: ladder,
+      ladder: words
+          .map((String word) => LadderWord(word, matchFlags(word, target)))
+          .toList(),
     ));
   }
 
@@ -107,8 +102,6 @@ class GameController extends ChangeNotifier {
   bool _conceded = false;
   bool _disposed = false;
 
-  WordPair get pair => _pair;
-
   String get target => _pair.target;
 
   String get startWord => _pair.start;
@@ -127,8 +120,6 @@ class GameController extends ChangeNotifier {
   /// is not a move (D-017), so a six-word ladder shows 5 moves.
   int get moveCount => _ladder.length - 1;
 
-  int get startPlayer => _startPlayer;
-
   bool get isRoundOver => _winner != null;
 
   int? get winner => _winner;
@@ -139,19 +130,21 @@ class GameController extends ChangeNotifier {
 
   int? get selectedIndex => _selectedIndex;
 
-  String get currentWord => _ladder.last.word;
+  String get _currentWord => _ladder.last.word;
 
-  /// The letters being edited, which start as a copy of the current word.
-  List<String> get currentLetters => List<String>.unmodifiable(_letters);
-
-  /// Underlines for the draft word, so the board shows the move before it is
-  /// submitted rather than only after acceptance.
-  List<bool> get currentMatches => matchFlags(_letters.join(), target);
+  /// The ladder as the board draws it: every played rung, with the current word
+  /// shown as the player is editing it, so a move is visible before it is
+  /// submitted. The round-end screen uses [ladder] instead.
+  List<LadderWord> get displayLadder {
+    final String draft = _letters.join();
+    return <LadderWord>[
+      ..._ladder.take(_ladder.length - 1),
+      LadderWord(draft, matchFlags(draft, target)),
+    ];
+  }
 
   /// Player 1 or 2. Players alternate from the round's starter (§6.6).
   int get currentPlayer => ((_startPlayer - 1 + (_ladder.length - 1)) % 2) + 1;
-
-  String get winnerName => _winner == null ? '' : _names[_winner! - 1];
 
   /// Selects the tile the next typed letter replaces (§6.1). Selecting a second
   /// tile moves the selection; it never changes two letters.
@@ -187,7 +180,7 @@ class GameController extends ChangeNotifier {
     }
     final String candidate = _letters.join();
     final MoveRejection? rejection = validateMove(
-      current: currentWord,
+      current: _currentWord,
       candidate: candidate,
       ladder: _ladder.map((LadderWord row) => row.word).toList(growable: false),
       wordList: _wordList,
@@ -228,7 +221,7 @@ class GameController extends ChangeNotifier {
     // Undo removes the last played word only; rung 1 is never removed, so a
     // ladder holding just the start word has nothing to undo (E-7).
     _ladder.removeLast();
-    _letters = List<String>.of(currentWord.split(''));
+    _letters = List<String>.of(_currentWord.split(''));
     _selectedIndex = null;
     _rejection = null;
     _notify();
@@ -282,12 +275,11 @@ class GameController extends ChangeNotifier {
     final RoundSnapshot? round = isRoundOver
         ? null
         : RoundSnapshot(
-            pair: WordPairSnapshot(startWord, target),
-            ladder: _ladder
-                .map((LadderWord row) => LadderWordJson(row.word, row.matches))
+            pair: _pair,
+            words: _ladder
+                .map((LadderWord row) => row.word)
                 .toList(growable: false),
             startPlayer: _startPlayer,
-            moveCount: moveCount,
           );
     await _store.save(GameSnapshot(
       inProgress: round,

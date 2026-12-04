@@ -37,12 +37,11 @@ MoveRejection? validateMove({
   return null;
 }
 
-/// Counts positions that differ. A different length is reported as "more than
-/// one" because a same-length word is the only legal move.
+/// Counts positions that differ.
+///
+/// The candidate is the current word with one tile replaced, so the lengths
+/// always match; a different-length word cannot reach this function.
 int changedLetters(String current, String candidate) {
-  if (current.length != candidate.length) {
-    return 2;
-  }
   int changed = 0;
   for (int i = 0; i < current.length; i++) {
     if (current[i] != candidate[i]) {

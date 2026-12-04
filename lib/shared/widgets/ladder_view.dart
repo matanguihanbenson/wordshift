@@ -4,64 +4,50 @@ import '../../core/models/ladder_word.dart';
 import '../../core/theme/design_tokens.dart';
 import 'word_row.dart';
 
-/// The ladder, newest at the bottom (§7.3).
+/// The ladder, newest at the bottom (§7.3), shared by the board and the
+/// round-end screen so the two cannot disagree about the §6.3 underlines.
 ///
-/// Shared on purpose: the game board and the round-end screen both draw the same
-/// rows with the same underlines (§7.4), and two copies could drift apart on the
-/// §6.3 rule — a correctness bug, not just repetition.
-///
-/// When [draftLetters] is given the last row is the editable draft; otherwise
-/// every row is history, as the round-end screen needs.
-///
-/// Only the last row ever receives [onTileTap]. Rung 1 is the start word and is
-/// locked (D-017), and every earlier row is history too: tapping either does
-/// nothing at all, because a tap on a locked row is not a move and shows no
-/// message.
+/// The rows arrive ready to draw. When [editableLast] is set the final row is
+/// the current word: it animates in, shows the selected tile and accepts taps.
+/// Every earlier row — rung 1 included — is display-only, which is what makes
+/// the start word locked (D-017) without a lock icon or extra copy.
 class LadderView extends StatelessWidget {
   const LadderView({
     super.key,
     required this.rows,
-    this.draftLetters,
-    this.draftMatches,
     this.selectedIndex,
     this.onTileTap,
+    this.editableLast = false,
   });
 
   final List<LadderWord> rows;
-  final List<String>? draftLetters;
-  final List<bool>? draftMatches;
   final int? selectedIndex;
   final ValueChanged<int>? onTileTap;
+  final bool editableLast;
 
   @override
   Widget build(BuildContext context) {
-    final List<LadderWord> history =
-        draftLetters == null ? rows : rows.sublist(0, rows.length - 1);
-    final List<String> draft = draftLetters ??
-        (rows.isEmpty ? const <String>[] : rows.last.word.split(''));
-    final List<bool> draftFlags = draftMatches ??
-        (rows.isEmpty ? const <bool>[] : rows.last.matches);
     return SingleChildScrollView(
       child: Column(
         children: <Widget>[
-          for (final LadderWord row in history)
+          for (int i = 0; i < rows.length; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: DesignTokens.tileGap),
-              child: WordRow(letters: row.word.split(''), matches: row.matches),
-            ),
-          if (rows.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: DesignTokens.tileGap),
-              child: WordRow(
-                letters: draft,
-                matches: draftFlags,
-                selectedIndex: onTileTap == null ? null : selectedIndex,
-                onTileTap: onTileTap,
-                animate: true,
-              ),
+              child: _row(i),
             ),
         ],
       ),
+    );
+  }
+
+  Widget _row(int index) {
+    final bool editable = editableLast && index == rows.length - 1;
+    return WordRow(
+      letters: rows[index].word.split(''),
+      matches: rows[index].matches,
+      selectedIndex: editable ? selectedIndex : null,
+      onTileTap: editable ? onTileTap : null,
+      animate: editable,
     );
   }
 }
