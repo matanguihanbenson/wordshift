@@ -1,4 +1,3 @@
-import 'computer_difficulty.dart';
 import 'game_mode.dart';
 import 'word_pair.dart';
 
@@ -29,8 +28,9 @@ class GameSnapshot {
         pvpPoints = 0;
 
   /// Bumped only when the stored shape changes; an older record is discarded
-  /// rather than guessed at, because the MVP has no migration.
-  static const int schemaVersion = 2;
+  /// rather than guessed at, because the MVP has no migration. v3 dropped the
+  /// round's difficulty, because there is only one computer now (D-031).
+  static const int schemaVersion = 3;
 
   factory GameSnapshot.fromJson(Map<String, dynamic> json) {
     final Map<String, dynamic>? round =
@@ -98,7 +98,6 @@ class RoundSnapshot {
     required this.words,
     required this.startPlayer,
     this.mode = GameMode.twoPlayers,
-    this.difficulty,
   });
 
   factory RoundSnapshot.fromJson(Map<String, dynamic> json) => RoundSnapshot(
@@ -106,9 +105,6 @@ class RoundSnapshot {
         words: (json['ladder'] as List<dynamic>).cast<String>().toList(),
         startPlayer: json['startPlayer'] as int,
         mode: GameMode.values.byName(json['mode'] as String? ?? 'twoPlayers'),
-        difficulty: json['difficulty'] == null
-            ? null
-            : ComputerDifficulty.values.byName(json['difficulty'] as String),
       );
 
   final WordPair pair;
@@ -122,16 +118,11 @@ class RoundSnapshot {
 
   final GameMode mode;
 
-  /// Only set in [GameMode.computer]; kept so a resumed round is still played at
-  /// the difficulty it started at.
-  final ComputerDifficulty? difficulty;
-
   Map<String, dynamic> toJson() => <String, dynamic>{
         'pair': pair.toJson(),
         'ladder': words,
         'startPlayer': startPlayer,
         'mode': mode.name,
-        'difficulty': difficulty?.name,
       };
 }
 

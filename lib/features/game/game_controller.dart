@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../core/constants/app_strings.dart';
-import '../../core/models/computer_difficulty.dart';
 import '../../core/models/game_mode.dart';
 import '../../core/models/game_snapshot.dart';
 import '../../core/models/ladder_word.dart';
@@ -32,18 +31,13 @@ class GameController extends ChangeNotifier {
         _score = seed.score,
         _history = seed.history,
         _mode = seed.mode,
-        _difficulty = seed.difficulty,
         _soloPoints = seed.soloPoints,
         _pvpPoints = seed.pvpPoints,
         _startPlayer = seed.startPlayer,
         _ladder = seed.ladder {
     _letters = List<String>.of(_currentWord.split(''));
-    _computer = _mode == GameMode.computer
-        ? ComputerPlayer(
-            words: _wordList,
-            difficulty: _difficulty ?? ComputerDifficulty.normal,
-          )
-        : null;
+    _computer =
+        _mode == GameMode.computer ? ComputerPlayer(words: _wordList) : null;
   }
 
   factory GameController.start({
@@ -53,7 +47,6 @@ class GameController extends ChangeNotifier {
     required List<String> names,
     int starter = 1,
     GameMode mode = GameMode.twoPlayers,
-    ComputerDifficulty difficulty = ComputerDifficulty.normal,
     List<int>? score,
     List<ScoreRecord>? history,
     int soloPoints = 0,
@@ -67,7 +60,6 @@ class GameController extends ChangeNotifier {
       score: List<int>.of(score ?? const <int>[0, 0]),
       history: List<ScoreRecord>.of(history ?? const <ScoreRecord>[]),
       mode: mode,
-      difficulty: mode == GameMode.computer ? difficulty : null,
       soloPoints: soloPoints,
       pvpPoints: pvpPoints,
       startPlayer: starter,
@@ -100,7 +92,6 @@ class GameController extends ChangeNotifier {
       score: List<int>.of(snapshot.score),
       history: List<ScoreRecord>.of(snapshot.history),
       mode: round.mode,
-      difficulty: round.difficulty,
       soloPoints: snapshot.soloPoints,
       pvpPoints: snapshot.pvpPoints,
       startPlayer: round.startPlayer,
@@ -117,7 +108,6 @@ class GameController extends ChangeNotifier {
   final List<int> _score;
   final List<ScoreRecord> _history;
   final GameMode _mode;
-  final ComputerDifficulty? _difficulty;
   final List<LadderWord> _ladder;
 
   ComputerPlayer? _computer;
@@ -136,8 +126,6 @@ class GameController extends ChangeNotifier {
   String get startWord => _pair.start;
 
   GameMode get mode => _mode;
-
-  ComputerDifficulty? get difficulty => _difficulty;
 
   List<String> get names => List<String>.unmodifiable(_names);
 
@@ -346,7 +334,6 @@ class GameController extends ChangeNotifier {
                 .toList(growable: false),
             startPlayer: _startPlayer,
             mode: _mode,
-            difficulty: _difficulty,
           );
     await _store.save(GameSnapshot(
       inProgress: round,
@@ -396,7 +383,6 @@ class _Seed {
     required this.score,
     required this.history,
     required this.mode,
-    required this.difficulty,
     required this.soloPoints,
     required this.pvpPoints,
     required this.startPlayer,
@@ -410,7 +396,6 @@ class _Seed {
   final List<int> score;
   final List<ScoreRecord> history;
   final GameMode mode;
-  final ComputerDifficulty? difficulty;
   final int soloPoints;
   final int pvpPoints;
   final int startPlayer;

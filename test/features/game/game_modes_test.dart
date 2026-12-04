@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:wordshift/core/models/computer_difficulty.dart';
 import 'package:wordshift/core/models/game_mode.dart';
 import 'package:wordshift/core/models/word_pair.dart';
 import 'package:wordshift/core/storage/game_store.dart';
@@ -12,7 +11,6 @@ Future<GameController> _round({
   required GameMode mode,
   Set<String> words = fixtureWords,
   WordPair pair = const WordPair('FIRE', 'SOUR'),
-  ComputerDifficulty difficulty = ComputerDifficulty.hard,
 }) async {
   SharedPreferences.setMockInitialValues(<String, Object>{});
   return GameController.start(
@@ -21,7 +19,6 @@ Future<GameController> _round({
     pair: pair,
     names: const <String>['Riv', 'Friend'],
     mode: mode,
-    difficulty: difficulty,
   );
 }
 

@@ -37,7 +37,7 @@ The change was implemented in rung 1 of the ladder, the board and the stored sha
 | C-7 three undos return to the start word, a fourth does nothing | **not run** | Checked headlessly: ladder back to one row, `moveCount` 0. |
 | C-8 round end shows the full ladder and move count = length − 1 | **not run** | Checked headlessly: FIRE → SOUR is 6 rows and 5 moves. |
 | C-9 restored ladder starts with the start word, still locked | **not run** | Restore repairs a stored ladder that lost rung 1; not exercised through a real close and reopen. |
-| C-10 `flutter analyze` clean and the full test suite passes | **PASS** | `flutter analyze` → no issues. `flutter test` → **43 of 43 passed**, covering the ladder rules, rung 1, undo and concede, the stored shape and the guards against bad records, plus the generated-pair path proof, the computer's legality, win-taking and closest-step play, and the point rules for both modes. |
+| C-10 `flutter analyze` clean and the full test suite passes | **PASS** | `flutter analyze` → no issues. `flutter test` → **44 of 44 passed**, covering the ladder rules, rung 1, undo and concede, the stored shape and the guards against bad records, plus the generated-pair path proof, the computer's legality, win-taking, closest-step and parity play, and the point rules for both modes. |
 
 ## A bug these checks caught
 
@@ -46,7 +46,7 @@ The word list was loaded **lowercase** while every move is **uppercase**, so eve
 ## Checks run outside the gates
 
 - `flutter analyze` → no issues.
-- `flutter test` → 43 of 43 passed across `test/features/game/rules/`, `test/features/game/`, `test/core/words/` and `test/core/storage/`, with shared fixtures in `test/support/`.
+- `flutter test` → 44 of 44 passed across `test/features/game/rules/`, `test/features/game/`, `test/core/words/` and `test/core/storage/`, with shared fixtures in `test/support/`.
 
 The suite is the one C-10 asks for: it is committed, so it runs on every future change rather than being a script this session used once.
 

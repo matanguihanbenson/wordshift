@@ -61,7 +61,6 @@ abstract final class AppStrings {
   static const String leaderboardSampleNote =
       'Sample rows, shown to check the layout. No live ranking exists yet.';
   static const String cancel = 'Cancel';
-  static const String difficultyLabel = 'Difficulty';
   static const String shufflePair = 'Shuffle pair';
   static const String thinking = 'Computer is thinking…';
   static const String pairGenerationFailed =

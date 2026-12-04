@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_strings.dart';
-import '../../core/models/computer_difficulty.dart';
 import '../../core/models/game_mode.dart';
 import '../../core/models/game_snapshot.dart';
 import '../../core/models/word_pair.dart';
@@ -40,7 +39,6 @@ class _SetupScreenState extends State<SetupScreen> {
   late final TextEditingController _playerOne;
   late final TextEditingController _playerTwo;
   int _length = 4;
-  ComputerDifficulty _difficulty = ComputerDifficulty.normal;
   GeneratedPair? _generated;
 
   @override
@@ -82,7 +80,6 @@ class _SetupScreenState extends State<SetupScreen> {
       pair: generated.pair,
       names: <String>[_playerOne.text, _playerTwo.text],
       mode: widget.mode,
-      difficulty: _difficulty,
       score: widget.snapshot.score,
       history: widget.snapshot.history,
       soloPoints: widget.snapshot.soloPoints,
@@ -126,25 +123,6 @@ class _SetupScreenState extends State<SetupScreen> {
                 hintText: 'Player 2',
               ),
             ),
-          ] else ...<Widget>[
-            const SizedBox(height: DesignTokens.gap * 1.5),
-            Text(AppStrings.difficultyLabel, style: theme.textTheme.labelLarge),
-            const SizedBox(height: DesignTokens.gap / 2),
-            SegmentedButton<ComputerDifficulty>(
-              segments: <ButtonSegment<ComputerDifficulty>>[
-                for (final ComputerDifficulty option
-                    in ComputerDifficulty.values)
-                  ButtonSegment<ComputerDifficulty>(
-                    value: option,
-                    label: Text(option.label),
-                  ),
-              ],
-              selected: <ComputerDifficulty>{_difficulty},
-              onSelectionChanged: (Set<ComputerDifficulty> selection) =>
-                  setState(() => _difficulty = selection.first),
-            ),
-            const SizedBox(height: DesignTokens.gap / 2),
-            Text(_difficulty.description, style: theme.textTheme.bodySmall),
           ],
           const SizedBox(height: DesignTokens.gap * 1.5),
           Text(AppStrings.wordLengthLabel, style: theme.textTheme.labelLarge),
