@@ -22,12 +22,17 @@ class SetupScreen extends StatefulWidget {
     super.key,
     required this.store,
     required this.words,
+    required this.common,
     required this.snapshot,
     required this.mode,
   });
 
   final GameStore store;
   final Set<String> words;
+
+  /// The words the pair is built from (D-032); [words] still judges every move.
+  final Set<String> common;
+
   final GameSnapshot snapshot;
   final GameMode mode;
 
@@ -61,8 +66,10 @@ class _SetupScreenState extends State<SetupScreen> {
   /// Generates in one synchronous pass: the search is bounded by depth, so it
   /// does not need an isolate and the players never see a spinner for it.
   void _shuffle() {
-    final GeneratedPair? generated = PairGenerator(words: widget.words)
-        .generate(length: _length);
+    final GeneratedPair? generated = PairGenerator(
+      words: widget.words,
+      common: widget.common,
+    ).generate(length: _length);
     if (!mounted) {
       return;
     }
@@ -90,6 +97,7 @@ class _SetupScreenState extends State<SetupScreen> {
         builder: (_) => GameScreen(
           store: widget.store,
           words: widget.words,
+          common: widget.common,
           controller: controller,
         ),
       ),

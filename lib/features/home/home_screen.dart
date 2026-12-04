@@ -22,11 +22,16 @@ class HomeScreen extends StatelessWidget {
     super.key,
     required this.store,
     required this.words,
+    required this.common,
     required this.snapshot,
   });
 
   final GameStore store;
   final Set<String> words;
+
+  /// The words a new pair is built from (D-032).
+  final Set<String> common;
+
   final GameSnapshot snapshot;
 
   void _openMode(BuildContext context, GameMode mode) {
@@ -35,6 +40,7 @@ class HomeScreen extends StatelessWidget {
         builder: (_) => SetupScreen(
           store: store,
           words: words,
+          common: common,
           snapshot: snapshot,
           mode: mode,
         ),
@@ -81,6 +87,7 @@ class HomeScreen extends StatelessWidget {
                           builder: (_) => GameScreen(
                             store: store,
                             words: words,
+                            common: common,
                             restore: snapshot,
                           ),
                         ),

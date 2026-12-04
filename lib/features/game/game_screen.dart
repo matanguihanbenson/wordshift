@@ -24,6 +24,7 @@ class GameScreen extends StatefulWidget {
     super.key,
     required this.store,
     required this.words,
+    required this.common,
     this.controller,
     this.restore,
   }) : assert(
@@ -33,6 +34,11 @@ class GameScreen extends StatefulWidget {
 
   final GameStore store;
   final Set<String> words;
+
+  /// The words the next pair is built from (D-032); carried so New pair and
+  /// Rematch reach Setup with the same set this round was made from.
+  final Set<String> common;
+
   final GameController? controller;
   final GameSnapshot? restore;
 
@@ -142,6 +148,7 @@ class _GameScreenState extends State<GameScreen> {
           controller: _controller,
           store: widget.store,
           words: widget.words,
+          common: widget.common,
         ),
       ),
     );

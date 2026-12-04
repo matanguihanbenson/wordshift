@@ -22,6 +22,9 @@ flutter:
   assets:
     - assets/words/word_list.txt
     - assets/words/additions.txt
+    # The frequency-ranked subset pairs are generated from (D-032). Built by
+    # tool/build_common_words.dart; it never decides validity.
+    - assets/words/common_words.txt
   # Bundled so the app never fetches a font (§4.2, G-11). Both are variable
   # fonts; weights come from the wght axis in app_theme.dart (D-027).
   fonts:

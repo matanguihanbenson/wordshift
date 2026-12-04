@@ -14,17 +14,30 @@ class GeneratedPair {
   final int moves;
 }
 
-/// Builds random start/target pairs from the bundled list (D-022).
+/// Builds random start/target pairs (D-022, D-032).
 ///
-/// Replaces picking from the curated 27: §8.4 said the Random button chose from
-/// that list, and the product owner changed it, so every pair is now generated
-/// and proven. Nothing is generated at build time — this runs when a round
-/// starts, so the same build can produce endless rounds.
+/// The pair and the path between the two words are built inside [common], the
+/// frequency-ranked subset, not inside the whole validity list. ENABLE ∪ ESDB is
+/// a dictionary: it holds `LUCAL` and `PUPAL` beside `HOUSE`, and a pair drawn
+/// from it can ask a player for a word nobody knows. Every word on the proven
+/// path is therefore one people actually use, which is what makes the next rung
+/// findable. Validity is unchanged — a move is still checked against the full
+/// list (§4.2, D-004); this only chooses where a round starts and ends.
+///
+/// When the common set has no pair in range, the search is repeated over the
+/// full list so a round still starts; the endpoints stay common words, so only a
+/// word on the path between them can be rare.
 class PairGenerator {
-  PairGenerator({required this.words, Random? random})
-      : _random = random ?? Random();
+  PairGenerator({required this.words, Set<String>? common, Random? random})
+      : common = common ?? words,
+        _random = random ?? Random();
 
   final Set<String> words;
+
+  /// The words pairs are chosen from. Empty or too small falls back to [words],
+  /// so a missing common list degrades rather than blocking play.
+  final Set<String> common;
+
   final Random _random;
 
   /// Difficulty is expressed as how many moves the shortest path takes.
@@ -40,14 +53,41 @@ class PairGenerator {
   GeneratedPair? generate({required int length, int attempts = 24}) {
     final ({int min, int max}) range =
         movesByLength[length] ?? movesByLength[4]!;
-    final List<String> candidates = words
+    final Set<String> preferred = common.length >= 2 ? common : words;
+    final GeneratedPair? fromCommon = _search(
+      length: length,
+      range: range,
+      graphWords: preferred,
+      endpoints: preferred,
+      attempts: attempts,
+    );
+    if (fromCommon != null) {
+      return fromCommon;
+    }
+    return _search(
+      length: length,
+      range: range,
+      graphWords: words,
+      endpoints: preferred,
+      attempts: attempts,
+    );
+  }
+
+  GeneratedPair? _search({
+    required int length,
+    required ({int min, int max}) range,
+    required Set<String> graphWords,
+    required Set<String> endpoints,
+    required int attempts,
+  }) {
+    final List<String> candidates = endpoints
         .where((String word) =>
             word.length == length && _isPlayableEndpoint(word))
         .toList(growable: false);
     if (candidates.length < 2) {
       return null;
     }
-    final WordGraph graph = WordGraph(words);
+    final WordGraph graph = WordGraph(graphWords);
     for (int attempt = 0; attempt < attempts; attempt++) {
       final String start = candidates[_random.nextInt(candidates.length)];
       final Map<String, int> distances =
@@ -57,6 +97,8 @@ class PairGenerator {
           if (entry.key != start &&
               entry.value >= range.min &&
               entry.value <= range.max &&
+              entry.key.length == length &&
+              endpoints.contains(entry.key) &&
               _isPlayableEndpoint(entry.key))
             entry.key,
       ];

@@ -19,6 +19,7 @@ class WordListRepository {
 
   final AssetBundle _bundle;
   Future<Set<String>>? _cache;
+  Future<Set<String>>? _commonCache;
 
   /// Idempotent: the first call reads the assets, later calls reuse the set.
   ///
@@ -33,12 +34,35 @@ class WordListRepository {
     }
   }
 
+  /// The frequency-ranked subset a pair is built from (D-032).
+  ///
+  /// Kept apart from [load] on purpose: that set decides what a move may be,
+  /// this one decides which words a round is built out of. It is read lazily, on
+  /// the way into Setup, so Home never pays for it.
+  Future<Set<String>> loadCommon() async {
+    try {
+      return await (_commonCache ??=
+          _readWords(<String>[AppAssets.commonWords]));
+    } on Object {
+      _commonCache = null;
+      rethrow;
+    }
+  }
+
   Future<Set<String>> _read() async {
-    final Set<String> words = <String>{};
-    for (final String asset in <String>[
+    final Set<String> words = await _readWords(<String>[
       AppAssets.wordList,
       AppAssets.additions,
-    ]) {
+    ]);
+    if (words.isEmpty) {
+      throw StateError('The bundled word list is empty.');
+    }
+    return words;
+  }
+
+  Future<Set<String>> _readWords(List<String> assets) async {
+    final Set<String> words = <String>{};
+    for (final String asset in assets) {
       final String raw = await _bundle.loadString(asset);
       for (final String line in const LineSplitter().convert(raw)) {
         final String word = line.trim().toLowerCase();
@@ -47,9 +71,6 @@ class WordListRepository {
         }
         words.add(word.toUpperCase());
       }
-    }
-    if (words.isEmpty) {
-      throw StateError('The bundled word list is empty.');
     }
     return words;
   }

@@ -23,11 +23,15 @@ class RoundEndScreen extends StatefulWidget {
     required this.controller,
     required this.store,
     required this.words,
+    required this.common,
   });
 
   final GameController controller;
   final GameStore store;
   final Set<String> words;
+
+  /// The words the next pair is built from (D-032).
+  final Set<String> common;
 
   @override
   State<RoundEndScreen> createState() => _RoundEndScreenState();
@@ -44,6 +48,7 @@ class _RoundEndScreenState extends State<RoundEndScreen> {
         builder: (_) => GameScreen(
           store: widget.store,
           words: widget.words,
+          common: widget.common,
           controller: widget.controller,
         ),
       ),
@@ -56,6 +61,7 @@ class _RoundEndScreenState extends State<RoundEndScreen> {
         builder: (_) => SetupScreen(
           store: widget.store,
           words: widget.words,
+          common: widget.common,
           mode: widget.controller.mode,
           snapshot: GameSnapshot(
             inProgress: null,

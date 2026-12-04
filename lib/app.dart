@@ -27,8 +27,9 @@ class _WordShiftAppState extends State<WordShiftApp> {
 
   Future<_Bootstrap> _load() async {
     final Set<String> words = await _repository.load();
+    final Set<String> common = await _repository.loadCommon();
     final GameSnapshot snapshot = await _store.load();
-    return _Bootstrap(words, snapshot);
+    return _Bootstrap(words, common, snapshot);
   }
 
   void _retry() {
@@ -75,6 +76,7 @@ class _WordShiftAppState extends State<WordShiftApp> {
           return HomeScreen(
             store: _store,
             words: data.words,
+            common: data.common,
             snapshot: data.snapshot,
           );
         },
@@ -86,8 +88,13 @@ class _WordShiftAppState extends State<WordShiftApp> {
 /// What the first screen needs, loaded together so a round cannot start without
 /// both the word list and the stored state.
 class _Bootstrap {
-  const _Bootstrap(this.words, this.snapshot);
+  const _Bootstrap(this.words, this.common, this.snapshot);
 
   final Set<String> words;
+
+  /// The words pairs are built from (D-032), loaded with the list so Setup never
+  /// starts a search against half of what it needs.
+  final Set<String> common;
+
   final GameSnapshot snapshot;
 }

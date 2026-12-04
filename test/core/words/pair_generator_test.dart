@@ -36,6 +36,64 @@ void main() {
     expect(pair.moves, inInclusiveRange(3, 5));
   });
 
+  test('builds the pair and its path from the common words', () {
+    const Set<String> words = <String>{
+      'FIRE',
+      'FARE',
+      'CARE',
+      'CORE',
+      'BORE',
+      'BONE',
+      'BOND',
+      'ZORB',
+    };
+    const Set<String> common = <String>{'FIRE', 'FARE', 'CARE', 'CORE'};
+    final PairGenerator generator = PairGenerator(
+      words: words,
+      common: common,
+      random: Random(7),
+    );
+    final GeneratedPair? generated = generator.generate(length: 4);
+
+    expect(generated, isNotNull);
+    final GeneratedPair pair = generated!;
+    expect(common, contains(pair.pair.start));
+    expect(common, contains(pair.pair.target));
+    // The advertised path is a real one *inside* the common words, so no rung of
+    // the intended solution needs a word the player has never met (D-032).
+    final Map<String, int> distances =
+        WordGraph(common).distancesFrom(pair.pair.start, maxDepth: 6);
+    expect(distances[pair.pair.target], pair.moves);
+  });
+
+  test('falls back to the full list rather than offering no pair', () {
+    const Set<String> words = <String>{
+      'FIRE',
+      'FARE',
+      'CARE',
+      'CORE',
+      'BORE',
+      'BONE',
+      'BOND',
+    };
+    // Two common endpoints three moves apart with nothing common between them:
+    // the round still starts, and only the words on the path are rarer.
+    const Set<String> common = <String>{'FIRE', 'CORE'};
+    final PairGenerator generator = PairGenerator(
+      words: words,
+      common: common,
+      random: Random(7),
+    );
+    final GeneratedPair? generated = generator.generate(length: 4);
+
+    expect(generated, isNotNull);
+    expect(generated!.moves, 3);
+    expect(
+      <String>{generated.pair.start, generated.pair.target},
+      common,
+    );
+  });
+
   test('every length uses its own path range', () {
     final PairGenerator threeLetters = PairGenerator(
       words: _chain,
