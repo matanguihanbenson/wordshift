@@ -1,0 +1,3 @@
+# Words added by hand between releases (§4.2 step 5), one per line.
+# Merged into word_list.txt at build time by tool/build_word_list.dart.
+# Lines starting with # are ignored by the app.

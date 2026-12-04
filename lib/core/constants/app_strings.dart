@@ -1,0 +1,83 @@
+import '../models/move_rejection.dart';
+
+/// Every user-facing string (§10 messages and screen labels).
+///
+/// The copy is **provisional** (D-015, riv's "for now"): riv may rewrite any
+/// string here, and a rewrite is a new decision rather than an edit to the spec.
+/// The app listing name is **not** set (D-012 is still open) — [appTitle] is the
+/// product name from D-001 and must not be treated as the store listing name.
+abstract final class AppStrings {
+  static const String appTitle = 'WordShift';
+
+  static const String play = 'Play';
+  static const String howToPlay = 'How to play';
+  static const String resume = 'Resume';
+  static const String back = 'Home';
+
+  static const String setupTitle = 'New round';
+  static const String startRound = 'Start round';
+  static const String randomPair = 'Random pair';
+  static const String wordLengthLabel = 'Word length';
+  static const String playerOneLabel = 'Player 1 name';
+  static const String playerTwoLabel = 'Player 2 name';
+
+  static const String submit = 'Submit';
+  static const String undo = 'Undo';
+  static const String concede = 'Concede';
+
+  static const String rematch = 'Rematch';
+  static const String newPair = 'New pair';
+
+  static const String loadingWords = 'Loading the word list…';
+  static const String loadingFailed = 'The word list could not be loaded.';
+  static const String retry = 'Try again';
+
+  static String defaultPlayerName(int player) => 'Player $player';
+
+  static String turnBanner(int player) => "Player $player's turn";
+
+  static String targetLabel(String target) => 'Target: $target';
+
+  static String startWordLabel(String start) => 'Start: $start';
+
+  static String moveCount(int moves) => 'Moves: $moves';
+
+  static String score(int playerOne, int playerTwo) =>
+      'Player 1: $playerOne — Player 2: $playerTwo';
+
+  static String winnerReachedTarget(int player, String target) =>
+      'Player $player reached $target!';
+
+  static String winnerByConcession(int player) =>
+      'Player $player wins by concession.';
+
+  static const String roundEndTitle = 'Round over';
+
+  static String playedWinningWord(int player, String word) =>
+      'Player $player played $word.';
+
+  /// §10: one plain message per rejection, nothing else.
+  static const Map<MoveRejection, String> rejectionMessages =
+      <MoveRejection, String>{
+    MoveRejection.notInList: "That's not in the word list. Try another word.",
+    MoveRejection.moreThanOneLetter: 'Change exactly one letter.',
+    MoveRejection.sameWord: "That's the same word. Change one letter.",
+    MoveRejection.alreadyInLadder: 'That word is already in the ladder.',
+  };
+
+  static String rejectionMessage(MoveRejection rejection) =>
+      rejectionMessages[rejection] ?? '';
+
+  /// §7.5 in short form. No video, no animation.
+  static const List<String> howToPlaySteps = <String>[
+    'You and a friend share one phone. Take turns.',
+    'On your turn, change exactly one letter of the current word.',
+    'The new word must be a real word, and it cannot be a word already played this round.',
+    'Letters underlined match the target word in that exact spot.',
+    'The first player to play the target word wins the round.',
+    'If the ladder reaches a dead end, tap Undo to take back the last word.',
+  ];
+
+  static const String howToPlayExample =
+      'FIRE → TIRE → TORE → TORR → TOUR → SOUR';
+}
