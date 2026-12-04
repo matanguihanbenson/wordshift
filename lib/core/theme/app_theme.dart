@@ -54,7 +54,17 @@ ThemeData buildAppTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: DesignTokens.paper,
+    // Set at the theme root as well as per style: Material's own defaults name
+    // Roboto, and any widget that keeps one of those defaults makes the web
+    // engine fetch it from fonts.gstatic.com — which is what broke the offline
+    // gate. With this, every unstyled `Text` already asks for Inter.
+    fontFamily: 'Inter',
     textTheme: textTheme,
+    primaryTextTheme: textTheme.apply(
+      fontFamily: 'Inter',
+      bodyColor: Colors.white,
+      displayColor: Colors.white,
+    ),
     appBarTheme: AppBarTheme(
       backgroundColor: DesignTokens.paper,
       foregroundColor: DesignTokens.ink,

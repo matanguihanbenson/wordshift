@@ -8,6 +8,9 @@ import '../../core/theme/design_tokens.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../game/game_screen.dart';
 import '../how_to_play/how_to_play_screen.dart';
+import '../leaderboard/leaderboard_screen.dart';
+import '../online/matchmaking_screen.dart';
+import '../online/room_screen.dart';
 import '../setup/setup_screen.dart';
 
 /// Home (§7.1): the two modes, the point totals, Resume and How to play.
@@ -94,7 +97,44 @@ class HomeScreen extends StatelessWidget {
                     label: GameMode.twoPlayers.label,
                     onPressed: () => _openMode(context, GameMode.twoPlayers),
                   ),
-                  const SizedBox(height: DesignTokens.gap),
+                  const SizedBox(height: DesignTokens.gap * 1.5),
+                  Text(
+                    AppStrings.onlineSection,
+                    style: theme.textTheme.labelLarge,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: DesignTokens.gap / 2),
+                  // UI only (D-028): these open built screens, not a connection.
+                  PrimaryButton(
+                    label: AppStrings.quickMatch,
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const MatchmakingScreen(),
+                      ),
+                    ),
+                    secondary: true,
+                  ),
+                  const SizedBox(height: DesignTokens.gap / 2),
+                  PrimaryButton(
+                    label: AppStrings.roomCode,
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const RoomScreen(),
+                      ),
+                    ),
+                    secondary: true,
+                  ),
+                  const SizedBox(height: DesignTokens.gap / 2),
+                  PrimaryButton(
+                    label: AppStrings.leaderboard,
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const LeaderboardScreen(),
+                      ),
+                    ),
+                    secondary: true,
+                  ),
+                  const SizedBox(height: DesignTokens.gap * 1.5),
                   PrimaryButton(
                     label: AppStrings.howToPlay,
                     onPressed: () => Navigator.of(context).push(

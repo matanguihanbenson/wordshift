@@ -32,6 +32,35 @@ abstract final class AppStrings {
   static const String retry = 'Try again';
 
   static const String computerName = 'Computer';
+
+  // Online, room and leaderboard screens. The copy is a placeholder: no spec
+  // defines these labels yet (flagged in DECISIONS.md), so it is centralised
+  // here to make Marcus's corrections a one-file edit.
+  static const String onlineSection = 'Online';
+  static const String quickMatch = 'Quick match';
+  static const String quickMatchSubtitle = 'A random opponent';
+  static const String roomCode = 'Room code';
+  static const String roomCodeSubtitle = 'Invite someone you know';
+  static const String leaderboard = 'Leaderboard';
+  static const String leaderboardSubtitle = 'Ranked PvP points';
+  static const String previewBadge = 'Preview';
+  static const String previewNote =
+      'The screens are built. The connection is not, so nothing here starts a '
+      'match yet and no points are sent anywhere.';
+  static const String findingOpponent = 'Finding an opponent…';
+  static const String rankedNote =
+      'Ranked matches award PvP points. Room games stay casual and never feed '
+      'the leaderboard.';
+  static const String createRoom = 'Create a room';
+  static const String joinRoom = 'Join a room';
+  static const String roomCodeLabel = 'Room code';
+  static const String copyCode = 'Copy code';
+  static const String codeCopied = 'Code copied';
+  static const String waitingForOpponent = 'Waiting for an opponent to join…';
+  static const String joinCodeHint = 'Six letters or digits';
+  static const String leaderboardSampleNote =
+      'Sample rows, shown to check the layout. No live ranking exists yet.';
+  static const String cancel = 'Cancel';
   static const String difficultyLabel = 'Difficulty';
   static const String shufflePair = 'Shuffle pair';
   static const String thinking = 'Computer is thinking…';

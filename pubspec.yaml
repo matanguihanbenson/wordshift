@@ -31,3 +31,9 @@ flutter:
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter.ttf
+    # Material's own widget defaults still name Roboto, and on web the engine
+    # resolves that name by downloading it. Shipping it locally keeps that
+    # request on the device instead of fonts.gstatic.com.
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto.ttf
