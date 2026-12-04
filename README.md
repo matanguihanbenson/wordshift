@@ -10,7 +10,7 @@ The MVP is the core loop only: set up a round, play the ladder, win, rematch. No
 
 The tree approved as filed in [`docs/mvp/flutter-structure-proposal.md`](docs/mvp/flutter-structure-proposal.md) now exists (D-019), and `flutter analyze` reports no issues. The bundled list is built: 91,550 words from ENABLE ∪ ESDB, with the exact inputs recorded in `DECISIONS.md`.
 
-Gate **G-12 passes** — all 29 curated pairs have a path in the exact bundled list. The start-word gates **C-1 to C-9 are not run** (they need a device) and **C-10 fails**: the analyzer is clean but no test suite exists in the repo. The other fourteen §14 gates are **not run** for the same reason. See [`docs/mvp/qa-report.md`](docs/mvp/qa-report.md) — nothing there should be read as proof that a round plays correctly.
+Gate **G-12 passes** — all 29 curated pairs have a path in the exact bundled list — and **C-10 passes**: `flutter analyze` is clean and `flutter test` runs **27 checks** over the ladder rules, the start-word rule and the stored shape. The start-word gates **C-1 to C-9 are not run** (they need a device), as are the other fourteen §14 gates. See [`docs/mvp/qa-report.md`](docs/mvp/qa-report.md) — nothing there should be read as proof that a round plays correctly.
 
 The platform is decided: **Flutter** (D-009), Flutter 3.47.7 / Dart 3.13.5. Two questions are still open with riv and are flagged where they touch the code: the app listing name in `core/constants/app_strings.dart`, and how a pair is chosen in `features/setup/data/starter_pairs.dart`.
 

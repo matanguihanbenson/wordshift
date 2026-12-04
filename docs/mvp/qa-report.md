@@ -37,7 +37,7 @@ The change was implemented in rung 1 of the ladder, the board and the stored sha
 | C-7 three undos return to the start word, a fourth does nothing | **not run** | Checked headlessly: ladder back to one row, `moveCount` 0. |
 | C-8 round end shows the full ladder and move count = length − 1 | **not run** | Checked headlessly: FIRE → SOUR is 6 rows and 5 moves. |
 | C-9 restored ladder starts with the start word, still locked | **not run** | Restore repairs a stored ladder that lost rung 1; not exercised through a real close and reopen. |
-| C-10 `flutter analyze` clean and the full test suite passes | **FAIL** | `flutter analyze`: no issues. **There is no test suite in the repo**, so the second half cannot pass; the headless checks below are a temporary file, not the suite. |
+| C-10 `flutter analyze` clean and the full test suite passes | **PASS** | `flutter analyze` → no issues. `flutter test` → **27 of 27 passed**, covering the ladder rules, rung 1, undo and concede, the stored shape and the guards against bad records. |
 
 ## A bug these checks caught
 
@@ -46,11 +46,13 @@ The word list was loaded **lowercase** while every move is **uppercase**, so eve
 ## Checks run outside the gates
 
 - `flutter analyze` → no issues.
-- `flutter test .build/checks/start_word_check_test.dart` → 5 of 5 passed (rung 1, first move, duplicate rejection, undo floor, winning ladder). This file is temporary and is deleted; it is **not** the test suite C-10 asks for.
+- `flutter test` → 27 of 27 passed across `test/features/game/rules/`, `test/features/game/` and `test/core/storage/`, with shared fixtures in `test/support/`.
+
+The suite is the one C-10 asks for: it is committed, so it runs on every future change rather than being a script this session used once.
 
 ## Not run, and why
 
-The app has never been launched. G-12 proves the pairs are solvable in the shipped list and the analyzer proves the code compiles; neither proves a round can be played, and C-10 still fails because no test suite exists in the repo.
+The app has never been launched. G-12 proves the pairs are solvable in the shipped list, and the unit suite proves the rules and the stored shape behave as specified; neither proves a round can be played on a device. C-1 to C-9 and the fourteen §14 device gates remain unrun.
 
 ## Web target run — 5 Dec 2026
 

@@ -23,6 +23,7 @@ To supersede a decision: keep the old entry, mark it superseded, and add a new e
 | D-017 | The start word is rung 1 of the ladder and is **locked**: shown as the first row, counted in the duplicate check, never editable, replaced or removed, and its tiles are display-only while only the current word is editable. The move count is the words added after it, so ladder length is move count + 1 — FIRE → TIRE → TORE → TORR → TOUR → SOUR is 5 moves and 6 rows. Ratifies spec §6.2 check 4 and E-7. | DECIDED (riv, 4 Dec 2026; formalised 5 Dec 2026 from the start-word rule change spec, confirming the coding agent's suggestion) |
 | D-018 | Storage shape: one JSON document under one key (`wordshift.game.snapshot`) via `shared_preferences` 2.5.6, read and written only by `core/storage/game_store.dart`. Shape: `schemaVersion` 1, `inProgress` (pair, ladder rows with their per-letter matches, startPlayer, moveCount) or null when no round is playable, per-player score, both names, and a write-only `history` list for the §12.2 hook. Missing, unreadable or older-schema state is treated as "no game yet"; there is no migration in the MVP. | **SUPERSEDED by D-020 (5 Dec 2026)** — kept as written |
 | D-020 | Storage shape, simplified: the same one JSON document and key, but the stored ladder is a list of **words only**. The §6.3 underlines and the move count are derived on load — matches from the target, moves from the ladder length (D-017) — so neither can drift from what the board draws. `moveCount` is no longer stored. | DECIDED (riv's simplification request, 5 Dec 2026) |
+| D-021 | Test suite lives in `test/`, mirroring `lib/`: `test/features/game/rules/`, `test/features/game/`, `test/core/storage/`, with shared fixtures in `test/support/`. It covers the §6.2 checks, §6.3 underlines, rung 1 and the move count, undo and concede, the stored shape and the guards against bad records. Added because C-10 requires the full suite to pass; the approved structure (D-019) had no test tree. | DECIDED (riv, 5 Dec 2026) |
 | D-019 | Build structure is approved as filed in `docs/mvp/flutter-structure-proposal.md`, and that tree now exists in the repo. Flutter 3.47.7 / Dart 3.13.5. Shared widgets (`lib/shared/widgets/`): letter_tile, word_row, ladder_view, primary_button. Feature widgets stay inside their feature. | APPROVED (riv, 4 Dec 2026) |
 
 ---
@@ -49,7 +50,7 @@ Only D-009, D-012 and D-017 carry reasons in riv's own words. The rest are confi
 
 ## Open gaps — flags only, NOT decisions
 
-Next unused ID: **D-021**.
+Next unused ID: **D-022**.
 
 - **"Randomized" is ambiguous.** Riv's answer to D-010 reads "the words are 3, 4, and 5 for now, and they are randomized". Spec §8.4 already says the Random pair button picks **from the curated list**, and §15 lists **random pair generation** as post-MVP scope that must not be built. So "randomized" can mean (a) the existing Random pair button over the curated 27 pairs, with the players still choosing the length — already specified and in scope, or (b) generating new start/target pairs and verifying paths — explicitly post-MVP. Not interpreted by the agent. One line from riv settles it.
 - **App listing name (half of D-012)** — not given. Needed before any store listing; not needed to build.
