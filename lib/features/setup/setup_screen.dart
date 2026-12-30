@@ -12,6 +12,7 @@ import '../../core/storage/game_store.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/timing.dart';
 import '../../core/words/pair_generator.dart';
+import '../../core/words/word_warmup.dart';
 import '../../shared/widgets/arrow_text.dart';
 import '../../shared/widgets/chunky_card.dart';
 import '../../shared/widgets/chunky_field.dart';
@@ -84,6 +85,11 @@ class _SetupScreenState extends State<SetupScreen> {
           : widget.snapshot.names[1],
     );
     _shuffle();
+    // Home normally warmed the index already; this covers a tap that arrives
+    // before Home's warm-up has run, and prepares the lengths the first
+    // generation does not build itself (D-079). After the first frame, so the
+    // screen is never held back by it.
+    warmWordIndexAfterFrame(widget.words, common: widget.common);
   }
 
   @override

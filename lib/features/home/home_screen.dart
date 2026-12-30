@@ -6,6 +6,7 @@ import '../../core/models/game_mode.dart';
 import '../../core/models/game_snapshot.dart';
 import '../../core/storage/game_store.dart';
 import '../../core/theme/design_tokens.dart';
+import '../../core/words/word_warmup.dart';
 import '../../shared/widgets/content_frame.dart';
 import '../../shared/widgets/game_scaffold.dart';
 import '../../shared/widgets/game_top_bar.dart';
@@ -25,7 +26,7 @@ import '../setup/setup_screen.dart';
 /// The whole screen sits inside [ContentFrame] (rule 24): the buttons stop
 /// growing at a readable width and the column centres, so a tablet gets margins
 /// instead of two giant blocks.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.store,
@@ -42,13 +43,27 @@ class HomeScreen extends StatelessWidget {
 
   final GameSnapshot snapshot;
 
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Warm the neighbour index once Home's first frame is out, so Setup's
+    // first generation and the round's first distance map find it ready
+    // (D-079). Home stays alive under the other screens, so this runs once.
+    warmWordIndexAfterFrame(widget.words, common: widget.common);
+  }
+
   void _openMode(BuildContext context, GameMode mode, GameSnapshot current) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SetupScreen(
-          store: store,
-          words: words,
-          common: common,
+          store: widget.store,
+          words: widget.words,
+          common: widget.common,
           snapshot: current,
           mode: mode,
         ),
@@ -63,9 +78,9 @@ class HomeScreen extends StatelessWidget {
     // new score. The store publishes every load and save, so the pill, the
     // points line and Resume follow the stored state (D-076).
     return ValueListenableBuilder<GameSnapshot?>(
-      valueListenable: store.latest,
+      valueListenable: widget.store.latest,
       builder: (BuildContext context, GameSnapshot? latest, Widget? _) =>
-          _build(context, latest ?? snapshot),
+          _build(context, latest ?? widget.snapshot),
     );
   }
 
@@ -109,9 +124,9 @@ class HomeScreen extends StatelessWidget {
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => GameScreen(
-                          store: store,
-                          words: words,
-                          common: common,
+                          store: widget.store,
+                          words: widget.words,
+                          common: widget.common,
                           restore: current,
                         ),
                       ),

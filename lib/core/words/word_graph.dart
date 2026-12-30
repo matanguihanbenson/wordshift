@@ -16,7 +16,10 @@ import 'dart:collection';
 /// same picks; the index only removes the repeated string work that made the
 /// first move and a pair generation pause for a noticeable time on the web. It
 /// is built lazily on the first query for a length (3, 4 or 5 letters in play)
-/// and kept for the life of the word set.
+/// and kept for the life of the word set. Home and Setup ask for it ahead of
+/// time with `warmWordIndex` (D-079), so the first generation and the round's
+/// first distance map find the index ready; the query still builds a missing
+/// length itself, exactly as before.
 class WordGraph {
   const WordGraph(this.words);
 
@@ -31,6 +34,47 @@ class WordGraph {
   );
 
   _WordIndex get _index => _indexes[words] ??= _WordIndex(words);
+
+  /// Whether the index for [length] of [words] is built (D-079).
+  static bool isIndexed(Set<String> words, int length) =>
+      _indexes[words]?.isBuilt(length) ?? false;
+
+  /// Builds the index for [length] of [words] now, on this isolate (D-079).
+  ///
+  /// Nothing happens when it exists already or [length] cannot be indexed.
+  /// The web warm-up calls this inline for one length at a time: the web has
+  /// no isolates, so `compute` could not run the build anywhere else.
+  static void buildIndex(Set<String> words, int length) {
+    (_indexes[words] ??= _WordIndex(words)).build(length);
+  }
+
+  /// The worker half of the off-thread warm-up (D-079): builds the index for
+  /// every length in [request] (`'words'` and `'lengths'`) and returns it as
+  /// an opaque package for [adoptWarmIndexes].
+  ///
+  /// Runs under `compute` where the platform has isolates. The index hangs
+  /// off the word set in the calling isolate, so the worker builds it on its
+  /// copy; [adoptWarmIndexes] then installs the result, and the first query on
+  /// this isolate finds it ready.
+  static Object buildIndexesInBackground(Map<String, Object> request) {
+    final Set<String> words = request['words']! as Set<String>;
+    final List<int> lengths = request['lengths']! as List<int>;
+    return <int, _LengthGraph>{
+      for (final int length in lengths)
+        if (length >= 1 && length <= _LengthGraph.maxLength)
+          length: _LengthGraph.build(words, length),
+    };
+  }
+
+  /// Installs the package [buildIndexesInBackground] returned (D-079).
+  ///
+  /// An index built here while the worker was busy is kept: both come from
+  /// the same words and hold the same entries.
+  static void adoptWarmIndexes(Set<String> words, Object package) {
+    final Map<int, _LengthGraph> graphs = package as Map<int, _LengthGraph>;
+    final _WordIndex index = _indexes[words] ??= _WordIndex(words);
+    graphs.forEach(index.adopt);
+  }
 
   /// Every legal one-letter change from [word] that is in the list and not in
   /// [exclude]. Exclusions are how a search avoids words already played.
@@ -140,6 +184,18 @@ class _WordIndex {
 
   final Set<String> words;
   final Map<int, _LengthGraph> _graphs = <int, _LengthGraph>{};
+
+  bool isBuilt(int length) => _graphs.containsKey(length);
+
+  /// Builds the index for [length] now when it is not built yet (D-079).
+  void build(int length) {
+    _graphFor(length);
+  }
+
+  /// Installs [graph] for [length], unless one is built here already (D-079).
+  void adopt(int length, _LengthGraph graph) {
+    _graphs.putIfAbsent(length, () => graph);
+  }
 
   _LengthGraph? _graphFor(int length) {
     if (length < 1 || length > _LengthGraph.maxLength) {

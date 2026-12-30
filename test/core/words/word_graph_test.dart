@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wordshift/core/models/word_pair.dart';
 import 'package:wordshift/core/words/pair_generator.dart';
 import 'package:wordshift/core/words/word_graph.dart';
+import 'package:wordshift/core/words/word_warmup.dart';
 import 'package:wordshift/core/words/word_list_repository.dart';
 import 'package:wordshift/features/game/rules/move_validator.dart';
 
@@ -379,5 +380,81 @@ void main() {
         }
       }
     }
+  });
+
+  test('D-079 · the warmed index gives the same answers as the scan', () async {
+    // A fresh set starts cold; warming prepares every length the game uses.
+    final Set<String> fresh = _triangle(3);
+    expect(WordGraph.isIndexed(fresh, 3), isFalse);
+    await warmWordIndex(fresh);
+    for (final int length in <int>[3, 4, 5]) {
+      expect(
+        WordGraph.isIndexed(fresh, length),
+        isTrue,
+        reason: '$length letters of the triangle',
+      );
+    }
+    // Warmed from cold, the pair generator returns the pairs the scan returns.
+    for (final int length in <int>[3, 4, 5]) {
+      final Set<String> all = _triangle(length);
+      final Set<String> ordinary = all
+          .where((String word) => word.contains('A'))
+          .toSet();
+      await warmWordIndex(all);
+      for (int seed = 1; seed <= 6; seed++) {
+        final String label = '$length letters, seed $seed, warmed';
+        final GeneratedPair? expected =
+            _referenceGenerate(all, ordinary, length, Random(seed));
+        final GeneratedPair? actual = PairGenerator(
+          words: all,
+          common: ordinary,
+          random: Random(seed),
+        ).generate(length: length);
+        expect(expected, isNotNull, reason: label);
+        expect(actual, isNotNull, reason: label);
+        expect(actual!.pair.start, expected!.pair.start, reason: label);
+        expect(actual.pair.target, expected.pair.target, reason: label);
+        expect(actual.moves, expected.moves, reason: label);
+      }
+    }
+    // A second copy of the shipped list, cold in its own right, warmed the
+    // way Home warms it: neighbours, distance maps and legal moves still match
+    // the scan entry for entry.
+    final Set<String> copy = await WordListRepository().load();
+    expect(WordGraph.isIndexed(copy, 4), isFalse);
+    await warmWordIndex(copy);
+    for (final int length in <int>[3, 4, 5]) {
+      expect(
+        WordGraph.isIndexed(copy, length),
+        isTrue,
+        reason: '$length letters of the shipped list',
+      );
+    }
+    final WordGraph graph = WordGraph(copy);
+    final _ReferenceGraph reference = _ReferenceGraph(copy);
+    for (final int length in <int>[3, 4, 5]) {
+      final int maxDepth = _ranges[length]!.max;
+      final List<String> picked = sample(copy, length, count: 5);
+      for (final String word in picked) {
+        expect(
+          graph.neighbours(word).toList(),
+          _scan(word, copy, const <String>{}).toList(),
+          reason: 'neighbours of $word after warm-up',
+        );
+      }
+      expect(
+        _entries(graph.distancesTo(picked.first)),
+        _entries(reference.distancesTo(picked.first)),
+        reason: 'distancesTo ${picked.first} after warm-up',
+      );
+      expect(
+        _entries(graph.distancesFrom(picked[1], maxDepth: maxDepth)),
+        _entries(reference.distancesFrom(picked[1], maxDepth: maxDepth)),
+        reason: 'distancesFrom ${picked[1]} after warm-up',
+      );
+    }
+    // Warming again finds everything ready and changes nothing.
+    await warmWordIndex(copy);
+    expect(WordGraph.isIndexed(copy, 4), isTrue);
   });
 }
