@@ -102,6 +102,16 @@ class _GameScreenState extends State<GameScreen> {
     _letterField.clear();
   }
 
+  /// Enter (or the keyboard's Done key) is the Submit button (D-072): a player
+  /// types the letter, then commits the word without reaching for the pointer.
+  /// It is ignored while the computer is thinking, where Submit is disabled too.
+  void _submitFromKeyboard(String _) {
+    if (_controller.isComputerTurn) {
+      return;
+    }
+    unawaited(_submit());
+  }
+
   Future<void> _submit() async {
     await _controller.submit();
     if (!mounted) {
@@ -137,7 +147,15 @@ class _GameScreenState extends State<GameScreen> {
     await _controller.undo();
   }
 
+  /// Concede ends the round at once (§6.5), so the tap is confirmed first: on
+  /// the board it sits beside Undo and Hint, and a stray tap must not end a
+  /// round (D-071). The stalemate offer's Concede calls this too, so both
+  /// buttons ask the same question.
   Future<void> _concede() async {
+    final bool confirmed = await _confirmConcede();
+    if (!mounted || !confirmed) {
+      return;
+    }
     await _controller.concede();
     if (!mounted) {
       return;
@@ -145,6 +163,49 @@ class _GameScreenState extends State<GameScreen> {
     if (_controller.isRoundOver) {
       _openRoundEnd();
     }
+  }
+
+  Future<bool> _confirmConcede() async {
+    final int other = _controller.currentPlayer == 1 ? 2 : 1;
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        final ThemeData theme = Theme.of(dialogContext);
+        return AlertDialog(
+          backgroundColor: DesignTokens.creamPill,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(
+              DesignTokens.radius(dialogContext, large: true),
+            ),
+            side: BorderSide(
+              color: DesignTokens.inkOutline,
+              width: DesignTokens.stroke(dialogContext),
+            ),
+          ),
+          title: Text(
+            AppStrings.concedeConfirmTitle,
+            style: theme.textTheme.titleLarge,
+          ),
+          content: Text(
+            AppStrings.concedeConfirmBody(_controller.names[other - 1]),
+            style: theme.textTheme.bodyMedium,
+          ),
+          actions: <Widget>[
+            PrimaryButton(
+              label: AppStrings.keepPlaying,
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              secondary: true,
+            ),
+            PrimaryButton(
+              label: AppStrings.concede,
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+            ),
+          ],
+        );
+      },
+    );
+    // A tap outside the dialog or Esc pops nothing, which is a cancel.
+    return confirmed ?? false;
   }
 
   /// Declines the safety valve, which ends the round on score (§6).
@@ -280,7 +341,9 @@ class _GameScreenState extends State<GameScreen> {
                               focusNode: _letterFocus,
                               maxLength: 1,
                               textCapitalization: TextCapitalization.characters,
+                              textInputAction: TextInputAction.done,
                               onChanged: _typeLetter,
+                              onSubmitted: _submitFromKeyboard,
                             ),
                             const SizedBox(height: DesignTokens.gap),
                             // Wrapped rather than three equal columns: at the largest

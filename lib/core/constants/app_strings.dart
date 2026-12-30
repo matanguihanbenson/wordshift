@@ -24,6 +24,14 @@ abstract final class AppStrings {
   static const String submit = 'Submit';
   static const String undo = 'Undo';
   static const String concede = 'Concede';
+  static const String keepPlaying = 'Keep playing';
+
+  /// The confirm step for Concede (D-071). Agent-written copy, provisional like
+  /// the rest of this file (D-015).
+  static const String concedeConfirmTitle = 'Concede the round?';
+
+  static String concedeConfirmBody(String winner) =>
+      'This ends the round now. $winner wins the round.';
 
   static const String rematch = 'Rematch';
   static const String newPair = 'New pair';

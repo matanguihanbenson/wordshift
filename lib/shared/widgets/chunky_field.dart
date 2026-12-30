@@ -19,6 +19,8 @@ class ChunkyField extends StatelessWidget {
     this.hintText,
     this.focusNode,
     this.onChanged,
+    this.onSubmitted,
+    this.textInputAction,
     this.maxLength,
     this.textCapitalization = TextCapitalization.none,
   });
@@ -28,6 +30,8 @@ class ChunkyField extends StatelessWidget {
   final String? hintText;
   final FocusNode? focusNode;
   final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final TextInputAction? textInputAction;
   final int? maxLength;
   final TextCapitalization textCapitalization;
 
@@ -46,6 +50,8 @@ class ChunkyField extends StatelessWidget {
             controller: controller,
             focusNode: focusNode,
             onChanged: onChanged,
+            onSubmitted: onSubmitted,
+            textInputAction: textInputAction,
             maxLength: maxLength,
             textCapitalization: textCapitalization,
             decoration: InputDecoration(
