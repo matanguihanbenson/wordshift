@@ -9,6 +9,7 @@ import '../../core/models/ladder_word.dart';
 import '../../core/models/move_rejection.dart';
 import '../../core/models/word_pair.dart';
 import '../../core/storage/game_store.dart';
+import '../../core/timing.dart';
 import '../../core/words/word_graph.dart';
 import 'ai/computer_player.dart';
 import 'rules/match_highlighter.dart';
@@ -328,6 +329,10 @@ class GameController extends ChangeNotifier {
     // Positions that were already paid for, read before the new rung joins the
     // ladder, so a letter that was matched earlier cannot pay twice (§6.1).
     final Set<int> awarded = _awardedPositions();
+    // D-078: the first scored move pays for the round's distance map, so this
+    // stopwatch shows how long a player waits for a move to be accepted.
+    final bool mapReady = _distances != null;
+    final Stopwatch? watch = kWordTiming ? (Stopwatch()..start()) : null;
     _ladder.add(LadderWord(candidate, matchFlags(candidate, target)));
     _letters = List<String>.of(candidate.split(''));
     _selectedIndex = null;
@@ -344,11 +349,25 @@ class GameController extends ChangeNotifier {
         winner: _winnerAtTarget(finisher: player),
         reason: RoundEnd.targetReached,
       );
+      _reportMoveTiming(watch, builtMap: !mapReady);
       return;
     }
     _notify();
     await _save();
     await _checkDeadEnd();
+    _reportMoveTiming(watch, builtMap: !mapReady);
+  }
+
+  /// Prints how long [submit] held the UI thread when timing is on (D-078).
+  void _reportMoveTiming(Stopwatch? watch, {required bool builtMap}) {
+    if (watch == null) {
+      return;
+    }
+    watch.stop();
+    debugPrint(
+      '[timing] move $moveCount scored (${target.length} letters, '
+      'distance map built: $builtMap): ${watch.elapsedMilliseconds} ms',
+    );
   }
 
   /// Plays the computer's turn, if it is the computer's turn. Kept free of
@@ -620,7 +639,19 @@ class GameController extends ChangeNotifier {
 
   /// Raises the dead end for the player who is now to move (§3.1).
   Future<void> _checkDeadEnd() async {
-    if (isRoundOver || !_detectStalemate()) {
+    if (isRoundOver) {
+      return;
+    }
+    final Stopwatch? watch = kWordTiming ? (Stopwatch()..start()) : null;
+    final bool stuck = _detectStalemate();
+    if (watch != null) {
+      watch.stop();
+      debugPrint(
+        '[timing] word search after move (${target.length} letters, from '
+        '$_currentWord): ${watch.elapsedMilliseconds} ms',
+      );
+    }
+    if (!stuck) {
       return;
     }
     if (_mode == GameMode.computer && currentPlayer == 2) {
@@ -662,8 +693,22 @@ class GameController extends ChangeNotifier {
       );
 
   /// The round's `distToTarget` map, computed once and reused (§5.1).
-  Map<String, int> get _distancesToTarget =>
-      _distances ??= _wordGraph.distancesTo(target);
+  Map<String, int> get _distancesToTarget => _distances ??= _measureDistances();
+
+  /// Times the one-off distance map when timing is on (D-078).
+  Map<String, int> _measureDistances() {
+    if (!kWordTiming) {
+      return _wordGraph.distancesTo(target);
+    }
+    final Stopwatch watch = Stopwatch()..start();
+    final Map<String, int> distances = _wordGraph.distancesTo(target);
+    watch.stop();
+    debugPrint(
+      '[timing] distance map (${target.length} letters, target $target): '
+      '${distances.length} words in ${watch.elapsedMilliseconds} ms',
+    );
+    return distances;
+  }
 
   WordGraph get _wordGraph => _graph ??= WordGraph(_wordList);
 

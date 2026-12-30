@@ -69,7 +69,6 @@ class PairGenerator {
     // which is the old fallback and only costs a rare word on the far end.
     return _search(
           graph: graph,
-          length: length,
           range: range,
           starts: starts,
           ordinary: ordinary,
@@ -78,7 +77,6 @@ class PairGenerator {
         ) ??
         _search(
           graph: graph,
-          length: length,
           range: range,
           starts: starts,
           ordinary: ordinary,
@@ -89,7 +87,6 @@ class PairGenerator {
 
   GeneratedPair? _search({
     required WordGraph graph,
-    required int length,
     required ({int min, int max}) range,
     required List<String> starts,
     required Set<String> ordinary,
@@ -109,29 +106,36 @@ class PairGenerator {
         continue; // Degree 0 is never acceptable; the first turn would be dead.
       }
       // Bounded by the range maximum: a target further away is not a candidate,
-      // so the search does not need to walk past it.
-      final Map<String, int> distances =
-          graph.distancesFrom(start, maxDepth: range.max);
-      final List<String> targets = <String>[
-        for (final MapEntry<String, int> entry in distances.entries)
-          if (entry.key != start &&
-              entry.value >= range.min &&
-              entry.value <= range.max &&
-              entry.key.length == length &&
-              (familiarTargets ? ordinary.contains(entry.key) : true) &&
-              _isPlayableEndpoint(entry.key))
-            entry.key,
-      ];
+      // so the search does not need to walk past it. The reached words come in
+      // discovery order, the order the distance map lists them in (D-078).
+      final ({List<String> words, List<int> depths}) reach =
+          graph.reachFrom(start, maxDepth: range.max);
+      final List<int> targets = <int>[];
+      for (int i = 0; i < reach.words.length; i++) {
+        final String word = reach.words[i];
+        final int distance = reach.depths[i];
+        if (word == start ||
+            distance < range.min ||
+            distance > range.max ||
+            (familiarTargets && !ordinary.contains(word)) ||
+            !_isPlayableEndpoint(word)) {
+          continue;
+        }
+        targets.add(i);
+      }
       if (targets.isEmpty) {
         continue;
       }
-      final String target = targets[_random.nextInt(targets.length)];
-      final int par = distances[target]!;
+      final int pick = targets[_random.nextInt(targets.length)];
+      final String target = reach.words[pick];
+      final int par = reach.depths[pick];
       // A first move that is one step from the target sits on a shortest path,
       // and an ordinary one means the player recognises it (§4.2's preference).
       // Method B guarantees the path itself; this is the check the gate asks for.
-      final bool ordinaryFirstStep = firstMoves.any((String move) =>
-          ordinary.contains(move) && distances[move] == par - 1);
+      // Every first move is a neighbour of the start, so its distance from the
+      // start is 1, and "one step from the target" means par - 1 == 1 (D-078).
+      final bool ordinaryFirstStep =
+          par == 2 && firstMoves.any(ordinary.contains);
       final int rank = firstMoves.length >= 2
           ? (ordinaryFirstStep ? 3 : 2)
           : 1;

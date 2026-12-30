@@ -318,18 +318,29 @@ class _GameScreenState extends State<GameScreen> {
                             ),
                             style: theme.textTheme.bodySmall,
                           ),
-                          if (_controller.hint != null)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Text(
-                                AppStrings.hintNames(_controller.hint!),
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  color: DesignTokens.teal,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 1,
-                                ),
-                              ),
-                            ),
+                          // The hint names a word, so it is spoken once when it
+                          // appears, like a refusal (D-078). The live region
+                          // stays in the tree while there is no hint.
+                          Announcement(
+                            key: const ValueKey<String>('hint-announcement'),
+                            message: _controller.hint == null
+                                ? null
+                                : AppStrings.hintNames(_controller.hint!),
+                            child: _controller.hint == null
+                                ? const SizedBox.shrink()
+                                : Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: Text(
+                                      AppStrings.hintNames(_controller.hint!),
+                                      style: theme.textTheme.titleSmall
+                                          ?.copyWith(
+                                            color: DesignTokens.teal,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: 1,
+                                          ),
+                                    ),
+                                  ),
+                          ),
                           const SizedBox(height: DesignTokens.gap / 2),
                           if (_controller.isStalemate)
                             _StalemateOffer(
@@ -437,18 +448,30 @@ class _StalemateOffer extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Text(
-          AppStrings.stalemateTitle,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: DesignTokens.gap / 4),
-        Text(
-          cause,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w600,
+        // Title and cause are spoken together once when the notice appears
+        // (D-078). The turn, score, note and buttons below stay as readable
+        // as they were.
+        Announcement(
+          key: const ValueKey<String>('stalemate-announcement'),
+          message: '${AppStrings.stalemateTitle}. $cause',
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                AppStrings.stalemateTitle,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: DesignTokens.gap / 4),
+              Text(
+                cause,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: DesignTokens.gap / 4),

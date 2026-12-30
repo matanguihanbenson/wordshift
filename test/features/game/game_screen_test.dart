@@ -20,13 +20,15 @@ import '../../support/game_fixture.dart';
 Future<GameController> _pumpBoard(
   WidgetTester tester, {
   List<String> names = const <String>['Player 1', 'Player 2'],
+  Set<String> words = fixtureWords,
+  WordPair pair = const WordPair('FIRE', 'SOUR'),
 }) async {
   SharedPreferences.setMockInitialValues(<String, Object>{});
   final GameStore store = GameStore();
   final GameController controller = GameController.start(
     store: store,
-    wordList: fixtureWords,
-    pair: const WordPair('FIRE', 'SOUR'),
+    wordList: words,
+    pair: pair,
     names: names,
   );
   addTearDown(controller.dispose);
@@ -35,8 +37,8 @@ Future<GameController> _pumpBoard(
       theme: buildAppTheme(),
       home: GameScreen(
         store: store,
-        words: fixtureWords,
-        common: fixtureWords,
+        words: words,
+        common: words,
         controller: controller,
       ),
     ),
@@ -297,6 +299,148 @@ void main() {
     expect(
       tester.getSemantics(find.byType(TurnBanner)),
       matchesSemantics(label: "Player 2's turn Sam", isLiveRegion: true),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('D-078 · a hint is announced once when it appears', (
+    WidgetTester tester,
+  ) async {
+    _supportAnnouncements(tester);
+    final List<String> announced = _captureAnnouncements(tester);
+    final GameController controller = await _pumpBoard(
+      tester,
+      names: const <String>['Riv', 'Sam'],
+    );
+    announced.clear();
+
+    // TIRE is the only legal word from FIRE in the fixture, so it is the hint.
+    await tester.ensureVisible(find.text(AppStrings.hint));
+    await tester.pump();
+    await tester.tap(find.text(AppStrings.hint));
+    await tester.pump();
+    expect(controller.hint, 'TIRE');
+    expect(find.text(AppStrings.hintNames('TIRE')), findsOneWidget);
+    expect(announced, <String>['Try TIRE.']);
+
+    // Redrawing the board with the hint still on screen does not speak it again.
+    controller.selectTile(2);
+    await tester.pump();
+    expect(announced, <String>['Try TIRE.']);
+
+    // A second tap on Hint names the same word and stays silent.
+    await tester.tap(find.text(AppStrings.hint));
+    await tester.pump();
+    expect(controller.hint, 'TIRE');
+    expect(announced, <String>['Try TIRE.']);
+
+    // Playing a move clears the hint; the next hint names the next word and is
+    // spoken again.
+    await _editFirstTile(tester, 'T');
+    await tester.tap(find.text(AppStrings.submit));
+    await tester.pumpAndSettle();
+    expect(controller.hint, isNull);
+    expect(find.text('Try TIRE.'), findsNothing);
+    announced.clear();
+    await tester.ensureVisible(find.text(AppStrings.hint));
+    await tester.pump();
+    await tester.tap(find.text(AppStrings.hint));
+    await tester.pump();
+    expect(controller.hint, 'TORE');
+    expect(announced, <String>['Try TORE.']);
+  });
+
+  testWidgets('D-078 · the stalemate notice is announced once when it appears', (
+    WidgetTester tester,
+  ) async {
+    _supportAnnouncements(tester);
+    final List<String> announced = _captureAnnouncements(tester);
+    final GameController controller = await _pumpBoard(
+      tester,
+      names: const <String>['Riv', 'Sam'],
+      words: const <String>{'FIRE', 'TIRE'},
+    );
+    announced.clear();
+
+    // TIRE's only neighbour is the played FIRE, so the valve opens at TIRE.
+    const String notice =
+        '${AppStrings.stalemateTitle}. '
+        'No word can be made from TIRE — every word one letter away has already '
+        'been played.';
+    await _editFirstTile(tester, 'T');
+    await tester.tap(find.text(AppStrings.submit));
+    await tester.pumpAndSettle();
+
+    expect(controller.isStalemate, isTrue);
+    expect(find.text(AppStrings.stalemateTitle), findsOneWidget);
+    expect(announced, <String>["Player 2's turn Sam", notice]);
+
+    // Undo takes the offer away; the same position speaks again when it comes
+    // back.
+    await tester.ensureVisible(find.text(AppStrings.stalemateUndo));
+    await tester.pump();
+    await tester.tap(find.text(AppStrings.stalemateUndo));
+    await tester.pumpAndSettle();
+    expect(controller.isStalemate, isFalse);
+    expect(find.text(AppStrings.stalemateTitle), findsNothing);
+    announced.clear();
+
+    await _editFirstTile(tester, 'T');
+    await tester.tap(find.text(AppStrings.submit));
+    await tester.pumpAndSettle();
+    expect(controller.isStalemate, isTrue);
+    expect(announced, <String>["Player 2's turn Sam", notice]);
+    expect(announced.where((String m) => m == notice).length, 1);
+  });
+
+  testWidgets('D-078 · without announcement support the hint and the stalemate '
+      'notice are live regions', (WidgetTester tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures();
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final handle = tester.ensureSemantics();
+    _captureAnnouncements(tester);
+    await _pumpBoard(tester, names: const <String>['Riv', 'Sam']);
+
+    // The hint's live region is in the tree before any hint, so a hint is a
+    // label change on a node that was already there.
+    const ValueKey<String> hintKey = ValueKey<String>('hint-announcement');
+    final SemanticsNode emptyHint = tester.getSemantics(find.byKey(hintKey));
+    expect(emptyHint.label, isEmpty);
+    expect(emptyHint, matchesSemantics(label: '', isLiveRegion: true));
+
+    await tester.ensureVisible(find.text(AppStrings.hint));
+    await tester.pump();
+    await tester.tap(find.text(AppStrings.hint));
+    await tester.pump();
+    final SemanticsNode shownHint = tester.getSemantics(find.byKey(hintKey));
+    expect(shownHint.id, emptyHint.id);
+    expect(shownHint, matchesSemantics(label: 'Try TIRE.', isLiveRegion: true));
+
+    // On a board where TIRE is a dead end, the notice's live region carries the
+    // title and the cause. An empty pump first, so the new board gets its own
+    // State instead of the first board's.
+    await tester.pumpWidget(const SizedBox.shrink());
+    final GameController second = await _pumpBoard(
+      tester,
+      names: const <String>['Riv', 'Sam'],
+      words: const <String>{'FIRE', 'TIRE'},
+    );
+    await _editFirstTile(tester, 'T');
+    await tester.tap(find.text(AppStrings.submit));
+    await tester.pumpAndSettle();
+    expect(second.isStalemate, isTrue);
+    final SemanticsNode notice = tester.getSemantics(
+      find.byKey(const ValueKey<String>('stalemate-announcement')),
+    );
+    expect(
+      notice,
+      matchesSemantics(
+        label:
+            'The ladder is stuck. No word can be made from TIRE — every word '
+            'one letter away has already been played.',
+        isLiveRegion: true,
+      ),
     );
     handle.dispose();
   });

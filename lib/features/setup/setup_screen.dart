@@ -10,6 +10,7 @@ import '../../core/models/game_snapshot.dart';
 import '../../core/models/word_pair.dart';
 import '../../core/storage/game_store.dart';
 import '../../core/theme/design_tokens.dart';
+import '../../core/timing.dart';
 import '../../core/words/pair_generator.dart';
 import '../../shared/widgets/arrow_text.dart';
 import '../../shared/widgets/chunky_card.dart';
@@ -116,15 +117,28 @@ class _SetupScreenState extends State<SetupScreen> {
     if (pairBuilder != null) {
       return pairBuilder(_length);
     }
+    // D-078: on the web `compute` runs on the UI thread, so this stopwatch is
+    // the pause a player feels while the pair is generated. The sets go in as
+    // they are: on the web that hands the generator the player's own word set,
+    // so its neighbour index is the one the round reuses, and no copy of 91,000
+    // words is built first.
+    final Stopwatch? watch = kWordTiming ? (Stopwatch()..start()) : null;
     final List<Object> result = await compute(
       _generatePairInBackground,
       <Object>[
         _length,
-        widget.words.toList(growable: false),
-        widget.common.toList(growable: false),
+        widget.words,
+        widget.common,
         Random().nextInt(1 << 31),
       ],
     );
+    if (watch != null) {
+      watch.stop();
+      debugPrint(
+        '[timing] pair generation ($_length letters): '
+        '${watch.elapsedMilliseconds} ms',
+      );
+    }
     if (result.isEmpty) {
       return null;
     }
@@ -259,15 +273,17 @@ class _SetupScreenState extends State<SetupScreen> {
 
 /// Generates one pair in a background isolate (§4.2).
 ///
-/// The message is primitives only — a generator and its pair cannot cross an
-/// isolate boundary, so the answer comes back as `[start, target, moves]` and an
-/// empty list means no verified pair was found. On the web target Flutter runs
-/// `compute` inline (there are no isolates there), so this is off-thread on every
-/// platform that has them and a plain call on the web.
+/// The message is the length, the two word sets and a seed — a generator and its
+/// pair cannot cross an isolate boundary, so the answer comes back as
+/// `[start, target, moves]` and an empty list means no verified pair was found.
+/// On the web target Flutter runs `compute` inline (there are no isolates there)
+/// with the sets themselves, so the index the search builds is the one the round
+/// then uses (D-078); on every platform that has isolates the sets are copied to
+/// the isolate and the search runs off the UI thread.
 List<Object> _generatePairInBackground(List<Object> request) {
   final GeneratedPair? generated = PairGenerator(
-    words: (request[1] as List<dynamic>).cast<String>().toSet(),
-    common: (request[2] as List<dynamic>).cast<String>().toSet(),
+    words: request[1] as Set<String>,
+    common: request[2] as Set<String>,
     random: Random(request[3] as int),
   ).generate(length: request[0] as int);
   if (generated == null) {
