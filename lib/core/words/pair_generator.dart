@@ -6,7 +6,8 @@ import 'word_graph.dart';
 /// A generated pair together with the shortest path the generator proved.
 ///
 /// The distance is not decoration: the round is unwinnable if no path exists, so
-/// a pair is only ever handed to the board after the search has found one.
+/// a pair is only ever handed to the board after the search has found one, and
+/// [moves] is measured by that search rather than inferred from the endpoint pair.
 class GeneratedPair {
   const GeneratedPair({required this.pair, required this.moves});
 
@@ -14,19 +15,20 @@ class GeneratedPair {
   final int moves;
 }
 
-/// Builds random start/target pairs (D-022, D-032).
+/// Builds random start/target pairs (D-022, D-032, D-035, D-036).
 ///
-/// The pair and the path between the two words are built inside [common], the
-/// frequency-ranked subset, not inside the whole validity list. ENABLE ∪ ESDB is
-/// a dictionary: it holds `LUCAL` and `PUPAL` beside `HOUSE`, and a pair drawn
-/// from it can ask a player for a word nobody knows. Every word on the proven
-/// path is therefore one people actually use, which is what makes the next rung
-/// findable. Validity is unchanged — a move is still checked against the full
-/// list (§4.2, D-004); this only chooses where a round starts and ends.
+/// Method B of the gameplay-fixes spec: a start word is drawn, **one** BFS runs
+/// outward from it over the bundled list, and the target is drawn from the words
+/// that search reached at a distance inside the per-length range. Nothing is
+/// read from a curated list or a bank of saved paths, so the supply does not run
+/// out for a frequent player, and the distance is a measured one (§4.1).
 ///
-/// When the common set has no pair in range, the search is repeated over the
-/// full list so a round still starts; the endpoints stay common words, so only a
-/// word on the path between them can be rare.
+/// The pool is the ordinary-word set (D-032) where one exists, so both endpoints
+/// and, where the search can manage it, the whole path are words people use. The
+/// full list is still what decides legality (D-004); it is also what the BFS
+/// walks, so the distance and the first-turn checks are measured in the game the
+/// player is actually playing. A pair is only built from the full list when the
+/// ordinary set cannot produce one in range.
 class PairGenerator {
   PairGenerator({required this.words, Set<String>? common, Random? random})
       : common = common ?? words,
@@ -49,47 +51,65 @@ class PairGenerator {
   };
 
   /// Returns null only when no pair can be proven within [attempts]. Callers
-  /// must surface that rather than shipping an unverified pair (§8.5).
+  /// must surface that rather than shipping an unverified pair (E-8).
   GeneratedPair? generate({required int length, int attempts = 24}) {
     final ({int min, int max}) range =
         movesByLength[length] ?? movesByLength[4]!;
-    final Set<String> preferred = common.length >= 2 ? common : words;
-    final GeneratedPair? fromCommon = _search(
-      length: length,
-      range: range,
-      graphWords: preferred,
-      endpoints: preferred,
-      attempts: attempts,
-    );
-    if (fromCommon != null) {
-      return fromCommon;
-    }
-    return _search(
-      length: length,
-      range: range,
-      graphWords: words,
-      endpoints: preferred,
-      attempts: attempts,
-    );
-  }
-
-  GeneratedPair? _search({
-    required int length,
-    required ({int min, int max}) range,
-    required Set<String> graphWords,
-    required Set<String> endpoints,
-    required int attempts,
-  }) {
-    final List<String> candidates = endpoints
+    final Set<String> ordinary = common.length >= 2 ? common : words;
+    final List<String> starts = ordinary
         .where((String word) =>
             word.length == length && _isPlayableEndpoint(word))
         .toList(growable: false);
-    if (candidates.length < 2) {
+    if (starts.length < 2) {
       return null;
     }
-    final WordGraph graph = WordGraph(graphWords);
+    final WordGraph graph = WordGraph(words);
+    // First pass: both ends ordinary. Second pass: keep the ordinary start (so
+    // the player still reads their first word) and accept any target in range,
+    // which is the old fallback and only costs a rare word on the far end.
+    return _search(
+          graph: graph,
+          length: length,
+          range: range,
+          starts: starts,
+          ordinary: ordinary,
+          familiarTargets: true,
+          attempts: attempts,
+        ) ??
+        _search(
+          graph: graph,
+          length: length,
+          range: range,
+          starts: starts,
+          ordinary: ordinary,
+          familiarTargets: false,
+          attempts: attempts,
+        );
+  }
+
+  GeneratedPair? _search({
+    required WordGraph graph,
+    required int length,
+    required ({int min, int max}) range,
+    required List<String> starts,
+    required Set<String> ordinary,
+    required bool familiarTargets,
+    required int attempts,
+  }) {
+    _Candidate? best;
     for (int attempt = 0; attempt < attempts; attempt++) {
-      final String start = candidates[_random.nextInt(candidates.length)];
+      final String start = starts[_random.nextInt(starts.length)];
+      // §4.2: the start needs a legal neighbour, and a choice of one where the
+      // list allows it. Counted in the full list, because that is what decides
+      // whether a move is legal — a neighbour only the ordinary set knows about
+      // is not a move the player can make.
+      final List<String> firstMoves =
+          graph.neighbours(start).toList(growable: false);
+      if (firstMoves.isEmpty) {
+        continue; // Degree 0 is never acceptable; the first turn would be dead.
+      }
+      // Bounded by the range maximum: a target further away is not a candidate,
+      // so the search does not need to walk past it.
       final Map<String, int> distances =
           graph.distancesFrom(start, maxDepth: range.max);
       final List<String> targets = <String>[
@@ -98,7 +118,7 @@ class PairGenerator {
               entry.value >= range.min &&
               entry.value <= range.max &&
               entry.key.length == length &&
-              endpoints.contains(entry.key) &&
+              (familiarTargets ? ordinary.contains(entry.key) : true) &&
               _isPlayableEndpoint(entry.key))
             entry.key,
       ];
@@ -106,24 +126,51 @@ class PairGenerator {
         continue;
       }
       final String target = targets[_random.nextInt(targets.length)];
-      return GeneratedPair(
-        pair: WordPair(start, target),
-        moves: distances[target]!,
+      final int par = distances[target]!;
+      // A first move that is one step from the target sits on a shortest path,
+      // and an ordinary one means the player recognises it (§4.2's preference).
+      // Method B guarantees the path itself; this is the check the gate asks for.
+      final bool ordinaryFirstStep = firstMoves.any((String move) =>
+          ordinary.contains(move) && distances[move] == par - 1);
+      final int rank = firstMoves.length >= 2
+          ? (ordinaryFirstStep ? 3 : 2)
+          : 1;
+      final _Candidate candidate = _Candidate(
+        pair: GeneratedPair(pair: WordPair(start, target), moves: par),
+        rank: rank,
       );
+      if (best == null || rank > best.rank) {
+        best = candidate;
+      }
+      if (rank == 3) {
+        return candidate.pair; // Nothing better exists, so stop searching.
+      }
     }
-    return null;
+    return best?.pair;
   }
 
   /// Endpoints must read as words a player would recognise.
   ///
   /// The bundled list is the union of ENABLE and a hunspell dictionary, so it
   /// contains abbreviations without vowels (`DBMS`, `BRDS`). Those are legal
-  /// moves but miserable targets, so they are never chosen as an endpoint while
-  /// staying valid for the moves between them (§4.2 is unchanged).
+  /// moves but miserable endpoints, so they are never chosen as one while
+  /// staying valid for the moves between them (D-004 is unchanged).
   static bool _isPlayableEndpoint(String word) =>
       word.contains('A') ||
       word.contains('E') ||
       word.contains('I') ||
       word.contains('O') ||
       word.contains('U');
+}
+
+/// A pair found during the search, with how well it satisfies §4.2.
+///
+/// Ranked rather than filtered because the two degrees are a preference until
+/// the attempts run out: 3 has a choice of first moves *and* a familiar one, 2
+/// has a choice, 1 is the floor that must never be dropped (degree 1).
+class _Candidate {
+  const _Candidate({required this.pair, required this.rank});
+
+  final GeneratedPair pair;
+  final int rank;
 }

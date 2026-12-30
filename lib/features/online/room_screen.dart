@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/design_tokens.dart';
+import '../../shared/widgets/chunky_field.dart';
+import '../../shared/widgets/content_frame.dart';
 import '../../shared/widgets/preview_badge.dart';
 import '../../shared/widgets/primary_button.dart';
 
@@ -67,85 +69,90 @@ class _RoomScreenState extends State<RoomScreen> {
         ],
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(DesignTokens.gap),
-          children: <Widget>[
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(DesignTokens.gap),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Text(
-                      AppStrings.createRoom,
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: DesignTokens.gap),
-                    SelectableText(
-                      _code,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.displaySmall?.copyWith(
-                        letterSpacing: 8,
+        child: ContentFrame(
+          padding: EdgeInsets.zero,
+          child: ListView(
+            padding: const EdgeInsets.all(DesignTokens.gap),
+            children: <Widget>[
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(DesignTokens.gap),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Text(
+                        AppStrings.createRoom,
+                        style: theme.textTheme.titleMedium,
                       ),
-                    ),
-                    const SizedBox(height: DesignTokens.gap),
-                    OutlinedButton.icon(
-                      onPressed: _copy,
-                      icon: const Icon(Icons.copy_rounded, size: 18),
-                      label: Text(
-                        _copied ? AppStrings.codeCopied : AppStrings.copyCode,
+                      const SizedBox(height: DesignTokens.gap),
+                      // A six-character code at a large text setting is wider
+                      // than a small phone; scaling it down keeps the whole code
+                      // readable instead of clipping it (rule 24).
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: SelectableText(
+                          _code,
+                          style: theme.textTheme.displaySmall?.copyWith(
+                            letterSpacing: 8,
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: DesignTokens.gap / 2),
-                    Text(
-                      AppStrings.waitingForOpponent,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
+                      const SizedBox(height: DesignTokens.gap),
+                      OutlinedButton.icon(
+                        onPressed: _copy,
+                        icon: const Icon(Icons.copy_rounded, size: 18),
+                        label: Text(
+                          _copied ? AppStrings.codeCopied : AppStrings.copyCode,
+                        ),
+                      ),
+                      const SizedBox(height: DesignTokens.gap / 2),
+                      Text(
+                        AppStrings.waitingForOpponent,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: DesignTokens.gap),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(DesignTokens.gap),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Text(
-                      AppStrings.joinRoom,
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: DesignTokens.gap),
-                    TextField(
-                      controller: _joinCode,
-                      textCapitalization: TextCapitalization.characters,
-                      maxLength: 6,
-                      decoration: const InputDecoration(
-                        labelText: AppStrings.roomCodeLabel,
-                        hintText: AppStrings.joinCodeHint,
-                        counterText: '',
+              const SizedBox(height: DesignTokens.gap),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(DesignTokens.gap),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Text(
+                        AppStrings.joinRoom,
+                        style: theme.textTheme.titleMedium,
                       ),
+                      const SizedBox(height: DesignTokens.gap),
                       // The room lookup does not exist yet, so joining stays
                       // unavailable rather than pretending to search.
-                    ),
-                    const SizedBox(height: DesignTokens.gap),
-                    PrimaryButton(
-                      label: AppStrings.joinRoom,
-                      onPressed: null,
-                    ),
-                  ],
+                      ChunkyField(
+                        label: AppStrings.roomCodeLabel,
+                        controller: _joinCode,
+                        hintText: AppStrings.joinCodeHint,
+                        maxLength: 6,
+                        textCapitalization: TextCapitalization.characters,
+                      ),
+                      const SizedBox(height: DesignTokens.gap),
+                      PrimaryButton(
+                        label: AppStrings.joinRoom,
+                        onPressed: null,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: DesignTokens.gap),
-            Text(
-              AppStrings.previewNote,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall,
-            ),
-          ],
+              const SizedBox(height: DesignTokens.gap),
+              Text(
+                AppStrings.previewNote,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+          ),
         ),
       ),
     );

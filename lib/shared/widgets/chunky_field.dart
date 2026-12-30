@@ -1,0 +1,62 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/design_tokens.dart';
+
+/// A labelled text field: the label sits above the box instead of floating in
+/// the outline.
+///
+/// Material's `InputDecorator` builds a floating label as a one-line text box
+/// with `height: 1`, then scales it to 75 % around its top-left corner. Fredoka's
+/// glyphs are 1.21 em tall (ascent 0.974, descent 0.236), so the top of every
+/// floating label fell outside that box and was cut flat on Setup, on the board
+/// and on Room. A label outside the decoration cannot be cut, and it keeps the
+/// same words, order and behaviour; the hint stays inside the box.
+class ChunkyField extends StatelessWidget {
+  const ChunkyField({
+    super.key,
+    required this.label,
+    required this.controller,
+    this.hintText,
+    this.focusNode,
+    this.onChanged,
+    this.maxLength,
+    this.textCapitalization = TextCapitalization.none,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final String? hintText;
+  final FocusNode? focusNode;
+  final ValueChanged<String>? onChanged;
+  final int? maxLength;
+  final TextCapitalization textCapitalization;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    // Merged, so a screen reader reads the label and the field as one control.
+    return MergeSemantics(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(label, style: theme.textTheme.labelLarge),
+          const SizedBox(height: DesignTokens.gap / 2),
+          TextField(
+            controller: controller,
+            focusNode: focusNode,
+            onChanged: onChanged,
+            maxLength: maxLength,
+            textCapitalization: textCapitalization,
+            decoration: InputDecoration(
+              hintText: hintText,
+              // A character counter under a one-letter or six-character field
+              // is noise, not information.
+              counterText: maxLength == null ? null : '',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

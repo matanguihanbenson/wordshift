@@ -11,6 +11,10 @@ import 'word_row.dart';
 /// the current word: it animates in, shows the selected tile and accepts taps.
 /// Every earlier row — rung 1 included — is display-only, which is what makes
 /// the start word locked (D-017) without a lock icon or extra copy.
+///
+/// [scrollable] is off when the ladder already sits inside another scroll view
+/// (the board's, which keeps Submit pinned while everything above it scrolls):
+/// two vertical scroll views in a line is a layout error, not a nested scroller.
 class LadderView extends StatelessWidget {
   const LadderView({
     super.key,
@@ -18,26 +22,28 @@ class LadderView extends StatelessWidget {
     this.selectedIndex,
     this.onTileTap,
     this.editableLast = false,
+    this.scrollable = true,
   });
 
   final List<LadderWord> rows;
   final int? selectedIndex;
   final ValueChanged<int>? onTileTap;
   final bool editableLast;
+  final bool scrollable;
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Column(
-        children: <Widget>[
-          for (int i = 0; i < rows.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: DesignTokens.tileGap),
-              child: _row(i),
-            ),
-        ],
-      ),
+    final Widget column = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        for (int i = 0; i < rows.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: DesignTokens.tileGap),
+            child: _row(i),
+          ),
+      ],
     );
+    return scrollable ? SingleChildScrollView(child: column) : column;
   }
 
   Widget _row(int index) {

@@ -2,50 +2,48 @@ import 'package:flutter/material.dart';
 
 import 'design_tokens.dart';
 
-/// Builds the app theme from **Chalk & Chai**, chosen by riv on 5 Dec 2026
-/// (D-027).
+/// Builds the app theme from the reference-style palette (D-064) and Fredoka
+/// (D-065), both decided by the product owner on 5 Dec 2026.
 ///
-/// Space Grotesk carries headings and word tiles; Inter carries body copy. Both
-/// are bundled as variable fonts in `assets/fonts`, so nothing is fetched at
-/// runtime and the app stays offline (§4.2, G-11). Weights are set through the
-/// font's own axis rather than synthetic bold, so a heading is the weight it
-/// says it is.
+/// Fredoka carries every word on screen: the bold cut for headings, numbers and
+/// button labels, the medium cut for body copy. Both are bundled static
+/// instances in `assets/fonts`, so nothing is fetched at runtime and the app
+/// stays offline (§4.2, G-11, G-S2).
 ///
 /// Colours come from `DesignTokens` only. No screen defines its own shade, so a
 /// later palette change is one file, not a hunt.
 ThemeData buildAppTheme() {
   const ColorScheme scheme = ColorScheme.light(
-    primary: DesignTokens.marigold,
-    onPrimary: DesignTokens.ink,
-    secondary: DesignTokens.teal,
-    onSecondary: Colors.white,
+    primary: DesignTokens.goGreen,
+    onPrimary: DesignTokens.surface,
+    secondary: DesignTokens.primaryBlue,
+    onSecondary: DesignTokens.surface,
     error: DesignTokens.coral,
-    onError: Colors.white,
-    surface: DesignTokens.paper,
-    onSurface: DesignTokens.ink,
+    onError: DesignTokens.surface,
+    surface: DesignTokens.surface,
+    onSurface: DesignTokens.inkOutline,
     outline: DesignTokens.line,
   );
-  final TextTheme base = ThemeData.light()
-      .textTheme
-      .apply(
-        fontFamily: 'Inter',
-        bodyColor: DesignTokens.ink,
-        displayColor: DesignTokens.ink,
-      );
+  final TextTheme base = ThemeData.light().textTheme.apply(
+    fontFamily: 'Fredoka',
+    bodyColor: DesignTokens.inkOutline,
+    displayColor: DesignTokens.inkOutline,
+  );
   final TextTheme textTheme = base.copyWith(
-    displaySmall: _grotesk(base.displaySmall, 36, 700, letterSpacing: -0.5),
-    headlineSmall: _grotesk(base.headlineSmall, 24, 700),
-    titleLarge: _grotesk(base.titleLarge, 20, 600),
-    titleMedium: base.titleMedium?.copyWith(
-      fontWeight: FontWeight.w600,
-    ),
-    labelLarge: base.labelLarge?.copyWith(
-      fontWeight: FontWeight.w600,
-      letterSpacing: 0.3,
-    ),
-    bodySmall: base.bodySmall?.copyWith(
-      color: DesignTokens.ink.withValues(alpha: 0.72),
-    ),
+    displaySmall: _fredoka(base.displaySmall, 36, FontWeight.w700),
+    headlineSmall: _fredoka(base.headlineSmall, 24, FontWeight.w700),
+    titleLarge: _fredoka(base.titleLarge, 20, FontWeight.w700),
+    titleMedium: _fredoka(base.titleMedium, 16, FontWeight.w500),
+    titleSmall: _fredoka(base.titleSmall, 14, FontWeight.w700),
+    bodyLarge: _fredoka(base.bodyLarge, 16, FontWeight.w500),
+    bodyMedium: _fredoka(base.bodyMedium, 14, FontWeight.w500),
+    bodySmall: _fredoka(
+      base.bodySmall,
+      12,
+      FontWeight.w500,
+    )?.copyWith(color: DesignTokens.inkOutline.withValues(alpha: 0.78)),
+    labelLarge: _fredoka(base.labelLarge, 16, FontWeight.w700),
+    labelMedium: _fredoka(base.labelMedium, 13, FontWeight.w700),
   );
   final RoundedRectangleBorder shape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(DesignTokens.tileRadius),
@@ -53,52 +51,57 @@ ThemeData buildAppTheme() {
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    scaffoldBackgroundColor: DesignTokens.paper,
+    scaffoldBackgroundColor: DesignTokens.backgroundTop,
     // Set at the theme root as well as per style: Material's own defaults name
     // Roboto, and any widget that keeps one of those defaults makes the web
     // engine fetch it from fonts.gstatic.com — which is what broke the offline
-    // gate. With this, every unstyled `Text` already asks for Inter.
-    fontFamily: 'Inter',
+    // gate. With this, every unstyled `Text` already asks for Fredoka.
+    fontFamily: 'Fredoka',
     textTheme: textTheme,
     primaryTextTheme: textTheme.apply(
-      fontFamily: 'Inter',
-      bodyColor: Colors.white,
-      displayColor: Colors.white,
+      fontFamily: 'Fredoka',
+      bodyColor: DesignTokens.surface,
+      displayColor: DesignTokens.surface,
     ),
+    // The bar sits on the screen gradient rather than on a colour of its own
+    // (§3.1), so every screen's gradient runs from the very top.
     appBarTheme: AppBarTheme(
-      backgroundColor: DesignTokens.paper,
-      foregroundColor: DesignTokens.ink,
+      backgroundColor: Colors.transparent,
+      foregroundColor: DesignTokens.surface,
       elevation: 0,
-      centerTitle: false,
-      titleTextStyle: _grotesk(textTheme.titleLarge, 20, 600),
+      scrolledUnderElevation: 0,
+      centerTitle: true,
+      titleTextStyle: _fredoka(textTheme.titleLarge, 20, FontWeight.w700)
+          ?.copyWith(color: DesignTokens.surface),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: DesignTokens.marigold,
-        foregroundColor: DesignTokens.ink,
-        textStyle: textTheme.labelLarge,
+        backgroundColor: DesignTokens.goGreen,
+        foregroundColor: DesignTokens.surface,
+        textStyle: _fredoka(textTheme.labelLarge, 16, FontWeight.w700),
         shape: shape,
-        minimumSize: const Size(88, 52),
+        minimumSize: const Size(88, DesignTokens.tapTargetMin),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: DesignTokens.ink,
-        side: const BorderSide(color: DesignTokens.line, width: 1.5),
-        textStyle: textTheme.labelLarge,
+        foregroundColor: DesignTokens.inkOutline,
+        backgroundColor: DesignTokens.creamPill,
+        side: const BorderSide(color: DesignTokens.inkOutline, width: 2),
+        textStyle: _fredoka(textTheme.labelLarge, 16, FontWeight.w700),
         shape: shape,
-        minimumSize: const Size(88, 52),
+        minimumSize: const Size(88, DesignTokens.tapTargetMin),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(shape: shape),
     ),
     cardTheme: CardThemeData(
-      color: DesignTokens.surface,
+      color: DesignTokens.creamPill,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: DesignTokens.line),
+        side: const BorderSide(color: DesignTokens.inkOutline, width: 2),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -106,37 +109,52 @@ ThemeData buildAppTheme() {
       fillColor: DesignTokens.surface,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(DesignTokens.tileRadius),
-        borderSide: const BorderSide(color: DesignTokens.line, width: 1.5),
+        borderSide: const BorderSide(
+          color: DesignTokens.inkOutline,
+          width: 2,
+        ),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(DesignTokens.tileRadius),
+        borderSide: const BorderSide(
+          color: DesignTokens.inkOutline,
+          width: 2,
+        ),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(DesignTokens.tileRadius),
-        borderSide: const BorderSide(color: DesignTokens.marigold, width: 2),
+        borderSide: const BorderSide(color: DesignTokens.goGreen, width: 3),
       ),
+      labelStyle: const TextStyle(color: DesignTokens.inkOutline),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         textStyle: WidgetStatePropertyAll<TextStyle?>(
-          textTheme.labelLarge?.copyWith(fontSize: 13),
+          _fredoka(textTheme.labelLarge, 16, FontWeight.w700),
         ),
         side: const WidgetStatePropertyAll<BorderSide>(
-          BorderSide(color: DesignTokens.line, width: 1.5),
+          BorderSide(color: DesignTokens.inkOutline, width: 2),
+        ),
+        backgroundColor: WidgetStateProperty.resolveWith<Color>((states) {
+          return states.contains(WidgetState.selected)
+              ? DesignTokens.goGreenSoft
+              : DesignTokens.surface;
+        }),
+        foregroundColor: const WidgetStatePropertyAll<Color>(
+          DesignTokens.inkOutline,
         ),
       ),
     ),
   );
 }
 
-/// A Space Grotesk style at an explicit weight from the variable axis.
-TextStyle? _grotesk(
-  TextStyle? base,
-  double size,
-  double weight, {
-  double? letterSpacing,
-}) =>
+/// A Fredoka style. The weight selects the bundled instance: 700 is the bold
+/// cut, 500 the medium one — no synthetic emboldening, so a heading is the
+/// weight it says it is.
+TextStyle? _fredoka(TextStyle? base, double size, FontWeight weight) =>
     base?.copyWith(
-      fontFamily: 'SpaceGrotesk',
+      fontFamily: 'Fredoka',
       fontSize: size,
-      letterSpacing: letterSpacing,
-      fontWeight: FontWeight.w400,
-      fontVariations: <FontVariation>[FontVariation('wght', weight)],
+      fontWeight: weight,
+      letterSpacing: 0,
     );

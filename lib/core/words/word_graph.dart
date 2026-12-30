@@ -33,9 +33,9 @@ class WordGraph {
 
   /// Distance from [origin] to every word reachable within [maxDepth] moves.
   ///
-  /// Bounded by depth rather than run to exhaustion: a round only cares about
-  /// short ladders, and an unbounded search over the whole list would be wasted
-  /// work on every generated pair.
+  /// Bounded by depth rather than run to exhaustion: the pair generator only
+  /// cares about short ladders, and an unbounded search on every attempt would
+  /// be wasted work.
   Map<String, int> distancesFrom(
     String origin, {
     int maxDepth = 6,
@@ -54,6 +54,30 @@ class WordGraph {
           continue;
         }
         distances[next] = depth + 1;
+        frontier.add(next);
+      }
+    }
+    return distances;
+  }
+
+  /// Distance from every word in [target]'s component to [target], unbounded.
+  ///
+  /// This is the round's `distToTarget` map. It is deliberately not depth-bounded
+  /// like [distancesFrom]: §6.1 scores every move as downhill or sideways, so a
+  /// word outside a six-move window must still have a distance rather than look
+  /// unreachable. One run is paid per round and the map is reused for scoring,
+  /// the computer's tiers, the hint and stalemate detection (§5.1).
+  Map<String, int> distancesTo(String target) {
+    final Map<String, int> distances = <String, int>{target: 0};
+    final Queue<String> frontier = Queue<String>()..add(target);
+    while (frontier.isNotEmpty) {
+      final String current = frontier.removeFirst();
+      final int depth = distances[current]! + 1;
+      for (final String next in neighbours(current)) {
+        if (distances.containsKey(next)) {
+          continue;
+        }
+        distances[next] = depth;
         frontier.add(next);
       }
     }

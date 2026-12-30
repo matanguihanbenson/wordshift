@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/design_tokens.dart';
+import '../../shared/widgets/content_frame.dart';
 import '../../shared/widgets/preview_badge.dart';
 
 /// Ranked leaderboard, UI only (D-028).
@@ -33,7 +34,10 @@ class LeaderboardScreen extends StatelessWidget {
         ],
       ),
       body: SafeArea(
-        child: Padding(
+        // Rule 24: fill, so the list keeps its own scroll area inside a capped
+        // and centred column instead of stretching rows across a tablet.
+        child: ContentFrame(
+          fill: true,
           padding: const EdgeInsets.all(DesignTokens.gap),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -48,14 +52,14 @@ class LeaderboardScreen extends StatelessWidget {
                   itemCount: _sample.length,
                   separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (BuildContext context, int index) {
-                    final (int rank, String name, int points) =
-                        _sample[index];
+                    final (int rank, String name, int points) = _sample[index];
                     return ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: CircleAvatar(
-                        backgroundColor:
-                            DesignTokens.marigold.withValues(alpha: 0.2),
-                        foregroundColor: DesignTokens.ink,
+                        backgroundColor: DesignTokens.primaryBlue.withValues(
+                          alpha: 0.2,
+                        ),
+                        foregroundColor: DesignTokens.surface,
                         child: Text('$rank'),
                       ),
                       title: Text(name),

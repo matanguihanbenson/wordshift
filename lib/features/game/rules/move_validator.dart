@@ -1,4 +1,5 @@
 import '../../../core/models/move_rejection.dart';
+import '../../../core/words/word_graph.dart';
 
 /// Applies the §6.2 checks to one submitted word and returns the reason it is
 /// refused, or null when the move is legal.
@@ -36,6 +37,25 @@ MoveRejection? validateMove({
   }
   return null;
 }
+
+/// Every word that may be played from [current] right now (§3.1, S-04).
+///
+/// One definition of legality, shared by the move validator and the stalemate
+/// detector, so the detector can never refuse a round that still has a move the
+/// validator would accept. A move is a dictionary neighbour of the current word
+/// that has not been played: the start word is on the ladder, so it is excluded
+/// by the same rule (D-017), and a detour counts because it is a neighbour like
+/// any other (S-02). Distance and score are deliberately not inputs here —
+/// stalemate is a question about the next word existing, not about progress
+/// (S-03).
+Set<String> legalMoves({
+  required String current,
+  required List<String> ladder,
+  required Set<String> wordList,
+}) =>
+    WordGraph(wordList)
+        .neighbours(current, exclude: ladder.toSet())
+        .toSet();
 
 /// Counts positions that differ.
 ///

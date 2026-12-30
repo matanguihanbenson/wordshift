@@ -66,6 +66,8 @@ abstract final class AppStrings {
   static const String pairGenerationFailed =
       'No pair could be generated for that length. Try another length.';
 
+  static const String generatingPair = 'Generating a pair…';
+
   static String defaultPlayerName(int player) => 'Player $player';
 
   static String pointsLine(int solo, int pvp) => 'Solo $solo · PvP $pvp';
@@ -90,6 +92,55 @@ abstract final class AppStrings {
   static String winnerByConcession(int player) =>
       'Player $player wins by concession.';
 
+  // Round scoring (§6). The spec names the events and the points but no copy, so
+  // these lines are agent-written and stay here so a rewrite is one file — same
+  // status as the sideways note below (D-015).
+  static String roundScore(int one, int two) => 'This round: $one — $two';
+
+  static String sessionScore(int one, int two) => 'Session: $one — $two';
+
+  static String pointsEntry(String word, int points) =>
+      points < 0 ? '$word $points' : '$word +$points';
+
+  /// §6.2: the finisher can lose the round on points.
+  static String winnerOnPoints(int player) => 'Player $player wins on points.';
+
+  /// §7.3: the ladder ran out, and the higher score takes the round.
+  static String winnerByStalemate(int player) =>
+      'Player $player wins the stuck round.';
+
+  static const String stalemateDraw =
+      "It's a draw. Both players keep their points.";
+
+  /// §7.3 verbatim: the computer is never recorded as conceding.
+  static const String computerStuck = 'The computer has no move.';
+
+  // Stalemate notice (§4). The two cause lines are the stalemate spec's wording;
+  // the title and the Undo note are agent-written.
+  static const String stalemateTitle = 'The ladder is stuck';
+
+  static String stalemateCauseAllPlayed(String word) =>
+      'No word can be made from $word — every word one letter away has already '
+      'been played.';
+
+  static String stalemateCauseNoNeighbours(String word) =>
+      '$word has no words one letter away in the dictionary.';
+
+  /// §5: the offer has to say plainly who is being taken back, because the Undo
+  /// retracts the last word whoever played it.
+  static String stalemateUndoNote(String word) =>
+      'Undo takes back the last word ($word) for 10 points. One undo per dead '
+      'end.';
+
+  static const String stalemateUndo = 'Undo (−10)';
+  static const String stalemateEnd = 'End round';
+
+  /// The hint belongs to play, not to the valve (S-05): it is offered while a
+  /// legal word exists, and a confirmed stalemate has no word to name.
+  static const String hint = 'Hint';
+
+  static String hintNames(String word) => 'Try $word.';
+
   static const String roundEndTitle = 'Round over';
 
   /// §10: one plain message per rejection, nothing else.
@@ -106,22 +157,29 @@ abstract final class AppStrings {
 
   /// **DRAFT COPY — agent-written, no spec defines it (flagged in
   /// DECISIONS.md).** The sideways move is legal under §6.2 but the spec never
-  /// says so, and the computer uses it (D-031), which leaves a player unable to
-  /// tell whether it is allowed or why. One string, shown in How to play and on
-  /// Round end, so a rewrite by riv or Marcus is a one-line edit.
+  /// says so, which leaves a player unable to tell whether it is allowed or why.
+  /// One string, shown in How to play and on Round end, so a rewrite by riv or
+  /// Marcus is a one-line edit. Reworded for §6.1: holding the distance no
+  /// longer decides who plays the last word — the score does (D-037, D-038).
   static const String sidewaysMoveNote =
-      'A turn does not have to move you closer. You may change a letter that is '
-      'already wrong for another wrong letter; it holds your distance, and that '
-      'can decide who plays the last word.';
+      'A turn does not have to move you closer. Changing a letter that is '
+      'already wrong for another wrong letter is legal: it scores 10 points '
+      'instead of 15.';
 
   /// §7.5 in short form. No video, no animation.
+  ///
+  /// The win line and the dead-end line are updated for §6 and §7: the round is
+  /// won on points rather than by finishing first, and a dead end now offers a
+  /// paid Undo or a hint. The scoring line is agent-written draft copy — the
+  /// spec gives no How-to-play wording.
   static const List<String> howToPlaySteps = <String>[
     'You and a friend share one phone. Take turns.',
     'On your turn, change exactly one letter of the current word.',
     'The new word must be a real word, and it cannot be a word already played this round.',
     'Letters underlined match the target word in that exact spot.',
-    'The first player to play the target word wins the round.',
-    'If the ladder reaches a dead end, tap Undo to take back the last word.',
+    'Every move scores: 15 points for moving closer, 10 otherwise, plus 5 for each new underlined letter.',
+    'The round ends when someone plays the target word, which is worth 50 more — and 25 more again if the round took the shortest possible number of moves. The highest score wins.',
+    'If there is no legal move left, take the last word back for 10 points, ask for a hint, or end the round.',
   ];
 
   static const String howToPlayExample =

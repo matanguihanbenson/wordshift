@@ -67,7 +67,8 @@ void main() {
       expect(controller.currentPlayer, 1);
     });
 
-    test('a stuck computer concedes the round to the human', () async {
+    test('a stuck computer ends the round as stuck, not as a concession',
+        () async {
       // TIRE's only neighbour is the played FIRE, so the computer has no move.
       final GameController controller = await _round(
         mode: GameMode.computer,
@@ -80,7 +81,11 @@ void main() {
 
       expect(controller.isRoundOver, isTrue);
       expect(controller.winner, 1);
-      expect(controller.endedByConcession, isTrue);
+      // §7.3, D-042: the record says stuck, because a computer with no move is
+      // not a player giving up.
+      expect(controller.endedByComputerStuck, isTrue);
+      expect(controller.endedByConcession, isFalse);
+      expect(controller.history.single.result, 'stuck');
       expect(controller.soloPoints, 1);
       expect(controller.pvpPoints, 0);
     });
@@ -102,30 +107,68 @@ void main() {
       expect(controller.soloPoints, 0);
       expect(controller.pvpPoints, 0);
     });
+
+    test('beating the computer adds one solo point', () async {
+      final GameController controller = await _round(
+        mode: GameMode.computer,
+        words: <String>{'FIRE', 'TIRE', 'TORE', 'CORE'},
+        pair: const WordPair('FIRE', 'CORE'),
+      );
+      play(controller, 'TIRE');
+      await controller.submit();
+      await controller.playComputerTurn();
+      play(controller, 'CORE');
+      await controller.submit();
+
+      expect(controller.isRoundOver, isTrue);
+      expect(controller.winner, 1);
+      expect(controller.soloPoints, 1);
+      expect(controller.pvpPoints, 0);
+    });
   });
 
   group('points', () {
-    test('a two-player win earns a PvP point, not a solo one', () async {
+    test('a local two-player win adds no PvP point', () async {
+      // D-023, D-041: only random online matches are ranked, and local
+      // pass-and-play is not one of them.
       final GameController controller = await _round(mode: GameMode.twoPlayers);
-      for (final String word in <String>['TIRE', 'TORE', 'TORR', 'TOUR', 'SOUR']) {
+      for (final String word in <String>[
+        'TIRE',
+        'TORE',
+        'TORR',
+        'TOUR',
+        'SOUR',
+      ]) {
         play(controller, word);
         await controller.submit();
       }
       expect(controller.isRoundOver, isTrue);
-      expect(controller.pvpPoints, 1);
+      expect(controller.winner, 1);
+      expect(controller.pvpPoints, 0);
       expect(controller.soloPoints, 0);
+      expect(controller.score, <int>[1, 0]);
     });
 
-    test('a rematch keeps both totals', () async {
+    test('a rematch keeps both totals and clears the round score', () async {
       final GameController controller = await _round(mode: GameMode.twoPlayers);
-      for (final String word in <String>['TIRE', 'TORE', 'TORR', 'TOUR', 'SOUR']) {
+      for (final String word in <String>[
+        'TIRE',
+        'TORE',
+        'TORR',
+        'TOUR',
+        'SOUR',
+      ]) {
         play(controller, word);
         await controller.submit();
       }
+      expect(controller.roundPoints(1), greaterThan(0));
       await controller.rematch();
       expect(controller.isRoundOver, isFalse);
-      expect(controller.pvpPoints, 1);
-      expect(controller.soloPoints, 0);
+      expect(controller.score, <int>[1, 0]);
+      // A match is one round (D-011, D-043), so the new round starts at zero.
+      expect(controller.roundPoints(1), 0);
+      expect(controller.roundPoints(2), 0);
+      expect(controller.moveScores, isEmpty);
     });
   });
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/design_tokens.dart';
+import '../../shared/widgets/content_frame.dart';
 import '../../shared/widgets/preview_badge.dart';
 import '../../shared/widgets/primary_button.dart';
 
@@ -27,42 +28,39 @@ class MatchmakingScreen extends StatelessWidget {
         ],
       ),
       body: SafeArea(
-        child: Center(
+        child: ContentFrame(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(DesignTokens.gap * 2),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  const Center(child: CircularProgressIndicator()),
-                  const SizedBox(height: DesignTokens.gap * 1.5),
-                  Text(
-                    AppStrings.findingOpponent,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: DesignTokens.gap),
-                  Text(
-                    AppStrings.rankedNote,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: DesignTokens.gap * 1.5),
-                  Text(
-                    AppStrings.previewNote,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: DesignTokens.gap * 1.5),
-                  PrimaryButton(
-                    label: AppStrings.cancel,
-                    onPressed: () => Navigator.of(context).pop(),
-                    secondary: true,
-                  ),
-                ],
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const Center(child: CircularProgressIndicator()),
+                const SizedBox(height: DesignTokens.gap * 1.5),
+                Text(
+                  AppStrings.findingOpponent,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleLarge,
+                ),
+                const SizedBox(height: DesignTokens.gap),
+                Text(
+                  AppStrings.rankedNote,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(height: DesignTokens.gap * 1.5),
+                Text(
+                  AppStrings.previewNote,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: DesignTokens.gap * 1.5),
+                PrimaryButton(
+                  label: AppStrings.cancel,
+                  onPressed: () => Navigator.of(context).pop(),
+                  secondary: true,
+                ),
+              ],
             ),
           ),
         ),

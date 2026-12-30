@@ -6,6 +6,10 @@ import '../../core/constants/app_strings.dart';
 import '../../core/models/game_snapshot.dart';
 import '../../core/storage/game_store.dart';
 import '../../core/theme/design_tokens.dart';
+import '../../shared/widgets/chunky_field.dart';
+import '../../shared/widgets/content_frame.dart';
+import '../../shared/widgets/game_scaffold.dart';
+import '../../shared/widgets/game_top_bar.dart';
 import '../../shared/widgets/ladder_view.dart';
 import '../../shared/widgets/primary_button.dart';
 import 'game_controller.dart';
@@ -14,11 +18,14 @@ import 'widgets/message_bar.dart';
 import 'widgets/turn_banner.dart';
 import '../round_end/round_end_screen.dart';
 
-/// The board (§7.3): header, ladder, message, turn banner and the three buttons.
+/// The board (§7.3): header, ladder, message, turn banner and the controls.
 ///
 /// Either an existing controller is passed in, or a round is restored from the
 /// stored snapshot (§9.6, E-9) — the same screen serves both so a resumed round
 /// cannot drift from a started one.
+///
+/// When the player to move has no legal word the controls are replaced by the
+/// safety valve of §7.2: a priced Undo, a hint, or ending the round.
 class GameScreen extends StatefulWidget {
   const GameScreen({
     super.key,
@@ -28,9 +35,9 @@ class GameScreen extends StatefulWidget {
     this.controller,
     this.restore,
   }) : assert(
-          controller != null || restore != null,
-          'Pass a controller or a snapshot to resume',
-        );
+         controller != null || restore != null,
+         'Pass a controller or a snapshot to resume',
+       );
 
   final GameStore store;
   final Set<String> words;
@@ -55,7 +62,8 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void initState() {
     super.initState();
-    _controller = widget.controller ??
+    _controller =
+        widget.controller ??
         GameController.restore(
           store: widget.store,
           wordList: widget.words,
@@ -107,7 +115,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   /// Gives the computer its turn after a short beat, so the player can read the
-  /// word they just played before it answers (D-024).
+  /// word they just played before it answers (D-030).
   Future<void> _computerTurnIfNeeded() async {
     if (!mounted || !_controller.isComputerTurn) {
       return;
@@ -139,6 +147,20 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
+  /// Declines the safety valve, which ends the round on score (§6).
+  Future<void> _declineStalemate() async {
+    await _controller.acceptStalemate();
+    if (!mounted) {
+      return;
+    }
+    if (_controller.isRoundOver) {
+      _openRoundEnd();
+    }
+  }
+
+  /// Reveals a word while the round is still playable (§7.2, S-05).
+  void _hint() => _controller.revealHint();
+
   /// Replaces the board so the finished round cannot be continued with the back
   /// button, which would show a board that no longer accepts moves.
   void _openRoundEnd() {
@@ -160,97 +182,246 @@ class _GameScreenState extends State<GameScreen> {
       listenable: _controller,
       builder: (BuildContext context, Widget? _) {
         final ThemeData theme = Theme.of(context);
-        return Scaffold(
+        return GameScaffold(
           appBar: AppBar(title: const Text(AppStrings.appTitle)),
+          // The board's watermark is the round itself: both words the players
+          // are working between (§4.4).
+          watermark: <String>[_controller.startWord, _controller.target],
           body: SafeArea(
-            child: Padding(
+            // Rule 24: the board lives inside the shared frame too, so a tablet
+            // gets margins rather than an edge-to-edge ladder.
+            child: ContentFrame(
               padding: const EdgeInsets.all(DesignTokens.gap),
+              fill: true,
               child: Column(
                 children: <Widget>[
-                  BoardHeader(
-                    target: _controller.target,
-                    startWord: _controller.startWord,
-                  ),
-                  const SizedBox(height: DesignTokens.gap),
+                  GameTopBar(score: _controller.score),
+                  // The ladder and every control above Submit scroll together
+                  // (§3.3): a short screen or a large text setting must not
+                  // produce an overflow strip or hide the current word.
                   Expanded(
-                    child: LadderView(
-                      rows: _controller.displayLadder,
-                      selectedIndex: _controller.selectedIndex,
-                      onTileTap: _selectTile,
-                      editableLast: true,
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: <Widget>[
+                          BoardHeader(
+                            target: _controller.target,
+                            startWord: _controller.startWord,
+                          ),
+                          const SizedBox(height: DesignTokens.gap),
+                          LadderView(
+                            rows: _controller.displayLadder,
+                            selectedIndex: _controller.selectedIndex,
+                            onTileTap: _selectTile,
+                            editableLast: true,
+                            scrollable: false,
+                          ),
+                          MessageBar(
+                            rejection: _controller.rejection,
+                            message: _controller.rejection == null
+                                ? ''
+                                : AppStrings.rejectionMessage(
+                                    _controller.rejection!,
+                                  ),
+                          ),
+                          if (_controller.isComputerTurn)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Text(
+                                AppStrings.thinking,
+                                style: theme.textTheme.titleMedium,
+                              ),
+                            )
+                          else
+                            TurnBanner(
+                              player: _controller.currentPlayer,
+                              name: _controller
+                                  .names[_controller.currentPlayer - 1],
+                            ),
+                          const SizedBox(height: DesignTokens.gap / 2),
+                          Text(
+                            AppStrings.moveCount(_controller.moveCount),
+                            style: theme.textTheme.bodySmall,
+                          ),
+                          // Scores move every turn (§6.1), so the running round total has
+                          // to be on the board rather than only on the round-end screen.
+                          Text(
+                            AppStrings.roundScore(
+                              _controller.roundPoints(1),
+                              _controller.roundPoints(2),
+                            ),
+                            style: theme.textTheme.bodySmall,
+                          ),
+                          if (_controller.hint != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                AppStrings.hintNames(_controller.hint!),
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  color: DesignTokens.teal,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 1,
+                                ),
+                              ),
+                            ),
+                          const SizedBox(height: DesignTokens.gap / 2),
+                          if (_controller.isStalemate)
+                            _StalemateOffer(
+                              controller: _controller,
+                              onDecline: _declineStalemate,
+                              onConcede: _concede,
+                            )
+                          else ...<Widget>[
+                            // The field is the "type a letter" half of the decided input
+                            // method (D-013): tap a tile, then type into this one-character
+                            // field. No alphabet board is invented.
+                            ChunkyField(
+                              label: 'Type one letter',
+                              controller: _letterField,
+                              focusNode: _letterFocus,
+                              maxLength: 1,
+                              textCapitalization: TextCapitalization.characters,
+                              onChanged: _typeLetter,
+                            ),
+                            const SizedBox(height: DesignTokens.gap),
+                            // Wrapped rather than three equal columns: at the largest
+                            // text setting "Concede" is wider than a third of a small
+                            // phone, and a wrapped button is readable where a squeezed
+                            // one is not (rule 24).
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: DesignTokens.gap,
+                              runSpacing: DesignTokens.gap / 2,
+                              children: <Widget>[
+                                PrimaryButton(
+                                  label: AppStrings.undo,
+                                  onPressed: _controller.isComputerTurn
+                                      ? null
+                                      : _undo,
+                                  secondary: true,
+                                ),
+                                PrimaryButton(
+                                  label: AppStrings.hint,
+                                  onPressed: _controller.isComputerTurn
+                                      ? null
+                                      : _hint,
+                                  secondary: true,
+                                ),
+                                PrimaryButton(
+                                  label: AppStrings.concede,
+                                  onPressed: _controller.isComputerTurn
+                                      ? null
+                                      : _concede,
+                                  secondary: true,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
-                  MessageBar(
-                    rejection: _controller.rejection,
-                    message: _controller.rejection == null
-                        ? ''
-                        : AppStrings.rejectionMessage(_controller.rejection!),
-                  ),
-                  if (_controller.isComputerTurn)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Text(
-                        AppStrings.thinking,
-                        style: theme.textTheme.titleMedium,
-                      ),
-                    )
-                  else
-                    TurnBanner(
-                      player: _controller.currentPlayer,
-                      name: _controller
-                          .names[_controller.currentPlayer - 1],
+                  // Pinned (§3.3, R-11): the ladder scrolls, the action does not.
+                  if (!_controller.isStalemate) ...<Widget>[
+                    const SizedBox(height: DesignTokens.gap / 2),
+                    PrimaryButton(
+                      label: AppStrings.submit,
+                      onPressed: _controller.isComputerTurn ? null : _submit,
                     ),
-                  const SizedBox(height: DesignTokens.gap / 2),
-                  Text(
-                    AppStrings.moveCount(_controller.moveCount),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: DesignTokens.gap),
-                  // The field is the "type a letter" half of the decided input
-                  // method (D-013): tap a tile, then type into this one-character
-                  // field. No alphabet board is invented.
-                  TextField(
-                    controller: _letterField,
-                    focusNode: _letterFocus,
-                    maxLength: 1,
-                    textCapitalization: TextCapitalization.characters,
-                    onChanged: _typeLetter,
-                    decoration: const InputDecoration(
-                      labelText: 'Type one letter',
-                      counterText: '',
-                    ),
-                  ),
-                  const SizedBox(height: DesignTokens.gap),
-                  PrimaryButton(
-                    label: AppStrings.submit,
-                    onPressed: _controller.isComputerTurn ? null : _submit,
-                  ),
-                  const SizedBox(height: DesignTokens.gap / 2),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: PrimaryButton(
-                          label: AppStrings.undo,
-                          onPressed: _controller.isComputerTurn ? null : _undo,
-                          secondary: true,
-                        ),
-                      ),
-                      const SizedBox(width: DesignTokens.gap),
-                      Expanded(
-                        child: PrimaryButton(
-                          label: AppStrings.concede,
-                          onPressed: _controller.isComputerTurn ? null : _concede,
-                          secondary: true,
-                        ),
-                      ),
-                    ],
-                  ),
+                  ],
                 ],
               ),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// The §3.1 notice with the §5 offer: Undo (one move, −10 points), Concede, or
+/// end the round.
+///
+/// It replaces the normal controls rather than sitting beside them, because there
+/// is no legal move to submit and leaving Submit live would look like an option
+/// that cannot work. It names the cause, the word, whose turn it is and both
+/// scores, so the players can see the position before choosing (§4). No hint is
+/// offered here: a confirmed stalemate has no word to name (S-05).
+class _StalemateOffer extends StatelessWidget {
+  const _StalemateOffer({
+    required this.controller,
+    required this.onDecline,
+    required this.onConcede,
+  });
+
+  final GameController controller;
+  final Future<void> Function() onDecline;
+  final Future<void> Function() onConcede;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final String word = controller.stalemateWord;
+    final String cause =
+        controller.stalemateCause == StalemateCause.noNeighbours
+        ? AppStrings.stalemateCauseNoNeighbours(word)
+        : AppStrings.stalemateCauseAllPlayed(word);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(
+          AppStrings.stalemateTitle,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: DesignTokens.gap / 4),
+        Text(
+          cause,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: DesignTokens.gap / 4),
+        Text(
+          AppStrings.turnBanner(controller.currentPlayer),
+          style: theme.textTheme.bodySmall,
+        ),
+        Text(
+          AppStrings.roundScore(
+            controller.roundPoints(1),
+            controller.roundPoints(2),
+          ),
+          style: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: DesignTokens.gap / 2),
+        Text(
+          AppStrings.stalemateUndoNote(word),
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodySmall?.copyWith(
+            fontStyle: FontStyle.italic,
+          ),
+        ),
+        const SizedBox(height: DesignTokens.gap / 2),
+        PrimaryButton(
+          label: AppStrings.stalemateUndo,
+          onPressed: controller.ladder.length > 1
+              ? controller.undoAtStalemate
+              : null,
+        ),
+        const SizedBox(height: DesignTokens.gap / 2),
+        PrimaryButton(
+          label: AppStrings.concede,
+          onPressed: onConcede,
+          secondary: true,
+        ),
+        const SizedBox(height: DesignTokens.gap / 2),
+        PrimaryButton(
+          label: AppStrings.stalemateEnd,
+          onPressed: onDecline,
+          secondary: true,
+        ),
+      ],
     );
   }
 }

@@ -1,10 +1,18 @@
 import 'package:flutter/material.dart';
 
-/// The main action on a screen.
+import '../../core/theme/design_tokens.dart';
+
+/// The main action on a screen (§4.2): go-green gradient, thick navy outline,
+/// large radius, soft shadow, white bold label.
 ///
 /// Shared across Home, Setup, the board and the round-end screen so the four
-/// screens cannot drift into four different button heights or shapes.
-class PrimaryButton extends StatelessWidget {
+/// screens cannot drift into four different button heights or shapes. It is a
+/// [FilledButton] inside a decorated face rather than a hand-rolled tap target,
+/// so focus, keyboard activation, the disabled state and semantics keep working
+/// exactly as they did before the restyle.
+///
+/// [secondary] is the cream pill: same outline and radius, no green.
+class PrimaryButton extends StatefulWidget {
   const PrimaryButton({
     super.key,
     required this.label,
@@ -17,10 +25,88 @@ class PrimaryButton extends StatelessWidget {
   final bool secondary;
 
   @override
-  Widget build(BuildContext context) {
-    if (secondary) {
-      return OutlinedButton(onPressed: onPressed, child: Text(label));
+  State<PrimaryButton> createState() => _PrimaryButtonState();
+}
+
+class _PrimaryButtonState extends State<PrimaryButton> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value) {
+      return;
     }
-    return FilledButton(onPressed: onPressed, child: Text(label));
+    setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final bool enabled = widget.onPressed != null;
+    final bool secondary = widget.secondary;
+    final double stroke = DesignTokens.stroke(context);
+    final BorderRadius shape = BorderRadius.circular(
+      DesignTokens.radius(context, large: !secondary),
+    );
+    final bool sunk = _pressed && enabled;
+    final Color label = secondary ? DesignTokens.inkOutline : DesignTokens.surface;
+    // A disabled button keeps its shape but loses the "press me" green, so it
+    // never looks like an action that simply failed.
+    final Color face = enabled ? DesignTokens.goGreen : DesignTokens.goGreenSoft;
+    return Listener(
+      onPointerDown: (_) => _setPressed(true),
+      onPointerUp: (_) => _setPressed(false),
+      onPointerCancel: (_) => _setPressed(false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 90),
+        curve: Curves.easeOut,
+        // The sink: the face drops by its own outline width and the shadow
+        // shortens, so a press reads as the button moving into the page.
+        transform: Matrix4.translationValues(0, sunk ? stroke : 0, 0),
+        decoration: BoxDecoration(
+          borderRadius: shape,
+          border: Border.all(color: DesignTokens.inkOutline, width: stroke),
+          color: secondary ? DesignTokens.creamPill : null,
+          gradient: secondary
+              ? null
+              : LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: <Color>[
+                    Color.lerp(face, DesignTokens.surface, 0.22)!,
+                    face,
+                  ],
+                ),
+          boxShadow: sunk
+              ? const <BoxShadow>[]
+              : DesignTokens.shadow(context),
+        ),
+        child: FilledButton(
+          onPressed: widget.onPressed,
+          style:
+              FilledButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                foregroundColor: label,
+                disabledBackgroundColor: Colors.transparent,
+                disabledForegroundColor: label.withValues(alpha: 0.5),
+                elevation: 0,
+                padding: EdgeInsets.symmetric(
+                  horizontal: DesignTokens.gap * 2,
+                  vertical: DesignTokens.gap,
+                ),
+                minimumSize: const Size(0, DesignTokens.tapTargetMin),
+                shape: RoundedRectangleBorder(borderRadius: shape),
+                textStyle: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: label,
+                ),
+              ).copyWith(
+                overlayColor: WidgetStatePropertyAll<Color>(
+                  DesignTokens.inkOutline.withValues(alpha: 0.10),
+                ),
+              ),
+          child: Text(widget.label, textAlign: TextAlign.center),
+        ),
+      ),
+    );
   }
 }

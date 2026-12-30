@@ -43,6 +43,20 @@ void main() {
       expect(saved.history, hasLength(1));
       expect(saved.history.single.result, 'win');
       expect(saved.history.single.moves, 5);
+      // §8: the round record keeps the per-move breakdown.
+      expect(saved.history.single.points, hasLength(5));
+      expect(saved.history.single.points.last.word, 'SOUR');
+    });
+
+    test('the round score is stored alongside the ladder', () async {
+      final GameController controller = await startFixtureRound();
+      play(controller, 'TIRE');
+      await controller.submit();
+
+      final GameSnapshot saved = await GameStore().load();
+      expect(saved.inProgress!.points, hasLength(1));
+      expect(saved.inProgress!.points.single.word, 'TIRE');
+      expect(saved.inProgress!.points.single.player, 1);
     });
 
     test('a resumed round recomputes underlines and the move count', () async {
@@ -70,7 +84,7 @@ void main() {
     test('an older schema is treated as no game', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{
         GameStore.storageKey: jsonEncode(<String, dynamic>{
-          'schemaVersion': 0,
+          'schemaVersion': 3,
           'inProgress': null,
           'score': <String, dynamic>{'player1': 3, 'player2': 1},
           'names': <String, dynamic>{'player1': 'A', 'player2': 'B'},

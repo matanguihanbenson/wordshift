@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/models/game_mode.dart';
 import '../../core/models/game_snapshot.dart';
 import '../../core/storage/game_store.dart';
 import '../../core/theme/design_tokens.dart';
+import '../../shared/widgets/content_frame.dart';
+import '../../shared/widgets/game_scaffold.dart';
+import '../../shared/widgets/game_top_bar.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../game/game_screen.dart';
 import '../how_to_play/how_to_play_screen.dart';
@@ -17,6 +21,10 @@ import '../setup/setup_screen.dart';
 ///
 /// No leaderboard and no online modes are offered, because both need a server
 /// and a rules change; the point line here is local (D-023).
+///
+/// The whole screen sits inside [ContentFrame] (rule 24): the buttons stop
+/// growing at a readable width and the column centres, so a tablet gets margins
+/// instead of two giant blocks.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
@@ -51,109 +59,110 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    return Scaffold(
+    return GameScaffold(
+      // Home has no round of its own, so the word behind it is the game's name
+      // (§4.4).
+      watermark: const <String>[AppAssets.watermarkWord],
       body: SafeArea(
-        child: Center(
+        child: ContentFrame(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(DesignTokens.gap * 2),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Text(
-                    AppStrings.appTitle,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.displaySmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                // The match score travels with the player, so Home shows the same
+                // pill the board does (§4.1).
+                GameTopBar(score: snapshot.score),
+                Text(
+                  AppStrings.appTitle,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    fontWeight: FontWeight.w800,
                   ),
-                  const SizedBox(height: DesignTokens.gap / 2),
-                  Text(
-                    AppStrings.pointsLine(
-                      snapshot.soloPoints,
-                      snapshot.pvpPoints,
-                    ),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleMedium,
+                ),
+                const SizedBox(height: DesignTokens.gap / 2),
+                Text(
+                  AppStrings.pointsLine(
+                    snapshot.soloPoints,
+                    snapshot.pvpPoints,
                   ),
-                  const SizedBox(height: DesignTokens.gap * 2),
-                  if (snapshot.inProgress != null) ...<Widget>[
-                    PrimaryButton(
-                      label: AppStrings.resume,
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => GameScreen(
-                            store: store,
-                            words: words,
-                            common: common,
-                            restore: snapshot,
-                          ),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleMedium,
+                ),
+                const SizedBox(height: DesignTokens.gap * 2),
+                if (snapshot.inProgress != null) ...<Widget>[
+                  PrimaryButton(
+                    label: AppStrings.resume,
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => GameScreen(
+                          store: store,
+                          words: words,
+                          common: common,
+                          restore: snapshot,
                         ),
                       ),
                     ),
-                    const SizedBox(height: DesignTokens.gap),
-                  ],
-                  PrimaryButton(
-                    label: GameMode.computer.label,
-                    onPressed: () => _openMode(context, GameMode.computer),
-                  ),
-                  const SizedBox(height: DesignTokens.gap),
-                  PrimaryButton(
-                    label: GameMode.twoPlayers.label,
-                    onPressed: () => _openMode(context, GameMode.twoPlayers),
-                  ),
-                  const SizedBox(height: DesignTokens.gap * 1.5),
-                  Text(
-                    AppStrings.onlineSection,
-                    style: theme.textTheme.labelLarge,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: DesignTokens.gap / 2),
-                  // UI only (D-028): these open built screens, not a connection.
-                  PrimaryButton(
-                    label: AppStrings.quickMatch,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const MatchmakingScreen(),
-                      ),
-                    ),
-                    secondary: true,
-                  ),
-                  const SizedBox(height: DesignTokens.gap / 2),
-                  PrimaryButton(
-                    label: AppStrings.roomCode,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const RoomScreen(),
-                      ),
-                    ),
-                    secondary: true,
-                  ),
-                  const SizedBox(height: DesignTokens.gap / 2),
-                  PrimaryButton(
-                    label: AppStrings.leaderboard,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const LeaderboardScreen(),
-                      ),
-                    ),
-                    secondary: true,
-                  ),
-                  const SizedBox(height: DesignTokens.gap * 1.5),
-                  PrimaryButton(
-                    label: AppStrings.howToPlay,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const HowToPlayScreen(),
-                      ),
-                    ),
-                    secondary: true,
                   ),
                   const SizedBox(height: DesignTokens.gap),
                 ],
-              ),
+                PrimaryButton(
+                  label: GameMode.computer.label,
+                  onPressed: () => _openMode(context, GameMode.computer),
+                ),
+                const SizedBox(height: DesignTokens.gap),
+                PrimaryButton(
+                  label: GameMode.twoPlayers.label,
+                  onPressed: () => _openMode(context, GameMode.twoPlayers),
+                ),
+                const SizedBox(height: DesignTokens.gap * 1.5),
+                Text(
+                  AppStrings.onlineSection,
+                  style: theme.textTheme.labelLarge,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: DesignTokens.gap / 2),
+                // UI only (D-028): these open built screens, not a connection.
+                PrimaryButton(
+                  label: AppStrings.quickMatch,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const MatchmakingScreen(),
+                    ),
+                  ),
+                  secondary: true,
+                ),
+                const SizedBox(height: DesignTokens.gap / 2),
+                PrimaryButton(
+                  label: AppStrings.roomCode,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const RoomScreen()),
+                  ),
+                  secondary: true,
+                ),
+                const SizedBox(height: DesignTokens.gap / 2),
+                PrimaryButton(
+                  label: AppStrings.leaderboard,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const LeaderboardScreen(),
+                    ),
+                  ),
+                  secondary: true,
+                ),
+                const SizedBox(height: DesignTokens.gap * 1.5),
+                PrimaryButton(
+                  label: AppStrings.howToPlay,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const HowToPlayScreen(),
+                    ),
+                  ),
+                  secondary: true,
+                ),
+                const SizedBox(height: DesignTokens.gap),
+              ],
             ),
           ),
         ),

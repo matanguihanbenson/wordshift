@@ -17,9 +17,9 @@ class PreviewBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: DesignTokens.marigold.withValues(alpha: 0.18),
+        color: DesignTokens.coinGold.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: DesignTokens.marigold, width: 1.5),
+        border: Border.all(color: DesignTokens.coinGold, width: 1.5),
       ),
       child: Text(
         AppStrings.previewBadge,

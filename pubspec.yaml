@@ -25,15 +25,23 @@ flutter:
     # The frequency-ranked subset pairs are generated from (D-032). Built by
     # tool/build_common_words.dart; it never decides validity.
     - assets/words/common_words.txt
-  # Bundled so the app never fetches a font (§4.2, G-11). Both are variable
-  # fonts; weights come from the wght axis in app_theme.dart (D-027).
+    # The words that must never appear in play (D-059). Applied when the
+    # dictionary loads, so both validity and pair generation see it (D-055).
+    - assets/words/blocked_words.txt
+    # The icon pack (§6): flat cut-outs on transparent backgrounds. The top bar
+    # uses two of them; the rest belong to screens that do not exist yet (D-066).
+    - assets/icons/
+  # Bundled so the app never fetches a font (§4.2, G-11, G-S2). Fredoka is the
+  # product owner's font (D-065); the two files are the medium and bold static
+  # instances of the OFL family, so no weight is synthesised and no request
+  # leaves the device.
   fonts:
-    - family: SpaceGrotesk
+    - family: Fredoka
       fonts:
-        - asset: assets/fonts/SpaceGrotesk.ttf
-    - family: Inter
-      fonts:
-        - asset: assets/fonts/Inter.ttf
+        - asset: assets/fonts/Fredoka-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Fredoka-Bold.ttf
+          weight: 700
     # Material's own widget defaults still name Roboto, and on web the engine
     # resolves that name by downloading it. Shipping it locally keeps that
     # request on the device instead of fonts.gstatic.com.
