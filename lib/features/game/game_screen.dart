@@ -6,6 +6,7 @@ import '../../core/constants/app_strings.dart';
 import '../../core/models/game_snapshot.dart';
 import '../../core/storage/game_store.dart';
 import '../../core/theme/design_tokens.dart';
+import '../../shared/widgets/announcement.dart';
 import '../../shared/widgets/chunky_field.dart';
 import '../../shared/widgets/content_frame.dart';
 import '../../shared/widgets/game_scaffold.dart';
@@ -287,9 +288,14 @@ class _GameScreenState extends State<GameScreen> {
                           if (_controller.isComputerTurn)
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: 8),
-                              child: Text(
-                                AppStrings.thinking,
-                                style: theme.textTheme.titleMedium,
+                              // The computer's turn replaces the banner, so it
+                              // is spoken once the same way (D-074).
+                              child: Announcement(
+                                message: AppStrings.thinking,
+                                child: Text(
+                                  AppStrings.thinking,
+                                  style: theme.textTheme.titleMedium,
+                                ),
                               ),
                             )
                           else

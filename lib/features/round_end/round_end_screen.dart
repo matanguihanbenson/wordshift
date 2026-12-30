@@ -6,6 +6,7 @@ import '../../core/models/game_mode.dart';
 import '../../core/models/game_snapshot.dart';
 import '../../core/storage/game_store.dart';
 import '../../core/theme/design_tokens.dart';
+import '../../shared/widgets/announcement.dart';
 import '../../shared/widgets/content_frame.dart';
 import '../../shared/widgets/game_scaffold.dart';
 import '../../shared/widgets/ladder_view.dart';
@@ -120,6 +121,7 @@ class _RoundEndScreenState extends State<RoundEndScreen> {
           (MoveScore score) => AppStrings.pointsEntry(score.word, score.points),
         )
         .join('   ');
+    final String headline = _headline(controller);
     return GameScaffold(
       appBar: AppBar(title: const Text(AppStrings.roundEndTitle)),
       watermark: const <String>[AppAssets.watermarkWord],
@@ -142,21 +144,25 @@ class _RoundEndScreenState extends State<RoundEndScreen> {
                     double scale,
                     Widget? child,
                   ) => Transform.scale(scale: scale, child: child),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: DesignTokens.gap * 1.5,
-                      vertical: DesignTokens.gap,
-                    ),
-                    decoration: BoxDecoration(
-                      color: DesignTokens.teal.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Text(
-                      _headline(controller),
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: DesignTokens.teal,
+                  // The result is spoken once when the screen appears (D-074).
+                  child: Announcement(
+                    message: headline,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: DesignTokens.gap * 1.5,
+                        vertical: DesignTokens.gap,
+                      ),
+                      decoration: BoxDecoration(
+                        color: DesignTokens.teal.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Text(
+                        headline,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: DesignTokens.teal,
+                        ),
                       ),
                     ),
                   ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/models/move_rejection.dart';
 import '../../../core/theme/design_tokens.dart';
+import '../../../shared/widgets/announcement.dart';
 
 /// The refusal reason under the tiles (§7.3, §10).
 ///
@@ -13,6 +14,10 @@ import '../../../core/theme/design_tokens.dart';
 /// The shake is keyed to the rejection so it replays for a *new* refusal and not
 /// on every rebuild, and it decays as it runs — a short "no" rather than a screen
 /// that keeps moving while the player types.
+///
+/// A refusal is spoken to screen readers once when it appears (D-074), through
+/// [Announcement]; the empty bar stays in the tree so the next refusal is a
+/// change to an existing live region on Android.
 class MessageBar extends StatelessWidget {
   const MessageBar({super.key, required this.rejection, required this.message});
 
@@ -22,9 +27,15 @@ class MessageBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final MoveRejection? rejection = this.rejection;
-    if (rejection == null) {
-      return const SizedBox.shrink();
-    }
+    return Announcement(
+      message: rejection == null ? null : message,
+      child: rejection == null
+          ? const SizedBox.shrink()
+          : _refusal(context, rejection),
+    );
+  }
+
+  Widget _refusal(BuildContext context, MoveRejection rejection) {
     final ThemeData theme = Theme.of(context);
     return TweenAnimationBuilder<double>(
       key: ValueKey<MoveRejection>(rejection),
