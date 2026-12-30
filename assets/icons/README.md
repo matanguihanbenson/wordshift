@@ -34,8 +34,10 @@ after generation. The glossy v1 tiles are superseded and are not in this pack.
 
 ## Where they go
 
-Copy the whole folder into the repo as `assets/icons/` and list it under
-`assets:` in `pubspec.yaml` (e.g. `- assets/icons/`).
+The icons live in the repo as `assets/icons/`. Each icon file is listed one by
+one under `assets:` in `pubspec.yaml`, not the whole folder, so only the icons
+are bundled — this README and any other file in the folder are never shipped
+(D-077). The old contact sheet was removed for the same reason.
 
 ## How the agent must use them
 

@@ -1,7 +1,7 @@
 // Headless gate checks for docs/mvp/gameplay-fixes-spec.md (G-2 to G-6).
 //
-// These gates need the shipped word list, not a fixture, so they run here the
-// same way tool/verify_pairs.dart runs G-12: `dart run tool/check_gameplay.dart`.
+// These gates need the shipped word list, not a fixture, so they run here as a
+// standalone script: `dart run tool/check_gameplay.dart`.
 // Exit code 1 if any gate fails. The pair count can be passed as an argument for
 // a quick run (`dart run tool/check_gameplay.dart 20`); the gate uses 200.
 import 'dart:io';

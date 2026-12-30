@@ -1,10 +1,11 @@
 /// A start and target word for one round.
 ///
 /// §8.5 requires both words to be in the bundled list, to be the same length
-/// and to be different words. Those are enforced by `tool/verify_pairs.dart`
-/// (gate G-12) and by the curated list, not by an assert here: a const
-/// constructor cannot evaluate `start.length == target.length`, so an assert
-/// would either fail to compile or never run for the const pairs.
+/// and to be different words. Those are enforced where a pair is made — the
+/// generator proves a path in the filtered list before it emits a pair (D-035)
+/// — not by an assert here: a const constructor cannot evaluate
+/// `start.length == target.length`, so an assert would never run for a const
+/// pair.
 class WordPair {
   const WordPair(this.start, this.target);
 

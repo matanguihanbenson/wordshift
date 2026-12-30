@@ -28,9 +28,31 @@ flutter:
     # The words that must never appear in play (D-059). Applied when the
     # dictionary loads, so both validity and pair generation see it (D-055).
     - assets/words/blocked_words.txt
-    # The icon pack (§6): flat cut-outs on transparent backgrounds. The top bar
-    # uses two of them; the rest belong to screens that do not exist yet (D-066).
-    - assets/icons/
+    # The icon pack (§6, D-066): flat cut-outs on transparent backgrounds. Each
+    # file is named on its own so only icons are bundled — the folder also holds
+    # the pack's README.md and held its contact sheet, which no screen uses
+    # (D-077). The top bar uses gold-coin.png and settings-gear.png; the rest
+    # belong to screens that do not exist yet (D-066).
+    - assets/icons/check-circle.png
+    - assets/icons/cross-x.png
+    - assets/icons/crown.png
+    - assets/icons/daily-quest-calendar.png
+    - assets/icons/daily-reward-gift.png
+    - assets/icons/flame-streak.png
+    - assets/icons/gold-coin.png
+    - assets/icons/heart.png
+    - assets/icons/home-house.png
+    - assets/icons/leaderboard-podium.png
+    - assets/icons/lightbulb-hint.png
+    - assets/icons/lock-padlock.png
+    - assets/icons/medal-ribbon.png
+    - assets/icons/play-button.png
+    - assets/icons/profile-user.png
+    - assets/icons/settings-gear.png
+    - assets/icons/shop-storefront.png
+    - assets/icons/spin-wheel.png
+    - assets/icons/star.png
+    - assets/icons/undo-arrow.png
   # Bundled so the app never fetches a font (§4.2, G-11, G-S2). Fredoka is the
   # product owner's font (D-065); the two files are the medium and bold static
   # instances of the OFL family, so no weight is synthesised and no request

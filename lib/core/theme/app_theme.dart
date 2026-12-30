@@ -43,7 +43,6 @@ ThemeData buildAppTheme() {
       FontWeight.w500,
     )?.copyWith(color: DesignTokens.inkOutline.withValues(alpha: 0.78)),
     labelLarge: _fredoka(base.labelLarge, 16, FontWeight.w700),
-    labelMedium: _fredoka(base.labelMedium, 13, FontWeight.w700),
   );
   final RoundedRectangleBorder shape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(DesignTokens.tileRadius),
