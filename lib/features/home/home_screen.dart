@@ -42,14 +42,14 @@ class HomeScreen extends StatelessWidget {
 
   final GameSnapshot snapshot;
 
-  void _openMode(BuildContext context, GameMode mode) {
+  void _openMode(BuildContext context, GameMode mode, GameSnapshot current) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SetupScreen(
           store: store,
           words: words,
           common: common,
-          snapshot: snapshot,
+          snapshot: current,
           mode: mode,
         ),
       ),
@@ -58,6 +58,18 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Home is the first route and stays alive under Setup, Game and Round end,
+    // so the snapshot passed in at start went stale the moment a round saved a
+    // new score. The store publishes every load and save, so the pill, the
+    // points line and Resume follow the stored state (D-076).
+    return ValueListenableBuilder<GameSnapshot?>(
+      valueListenable: store.latest,
+      builder: (BuildContext context, GameSnapshot? latest, Widget? _) =>
+          _build(context, latest ?? snapshot),
+    );
+  }
+
+  Widget _build(BuildContext context, GameSnapshot current) {
     final ThemeData theme = Theme.of(context);
     return GameScaffold(
       // Home has no round of its own, so the word behind it is the game's name
@@ -73,7 +85,7 @@ class HomeScreen extends StatelessWidget {
               children: <Widget>[
                 // The match score travels with the player, so Home shows the same
                 // pill the board does (§4.1).
-                GameTopBar(score: snapshot.score),
+                GameTopBar(score: current.score),
                 Text(
                   AppStrings.appTitle,
                   textAlign: TextAlign.center,
@@ -84,14 +96,14 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(height: DesignTokens.gap / 2),
                 Text(
                   AppStrings.pointsLine(
-                    snapshot.soloPoints,
-                    snapshot.pvpPoints,
+                    current.soloPoints,
+                    current.pvpPoints,
                   ),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: DesignTokens.gap * 2),
-                if (snapshot.inProgress != null) ...<Widget>[
+                if (current.inProgress != null) ...<Widget>[
                   PrimaryButton(
                     label: AppStrings.resume,
                     onPressed: () => Navigator.of(context).push(
@@ -100,7 +112,7 @@ class HomeScreen extends StatelessWidget {
                           store: store,
                           words: words,
                           common: common,
-                          restore: snapshot,
+                          restore: current,
                         ),
                       ),
                     ),
@@ -109,12 +121,14 @@ class HomeScreen extends StatelessWidget {
                 ],
                 PrimaryButton(
                   label: GameMode.computer.label,
-                  onPressed: () => _openMode(context, GameMode.computer),
+                  onPressed: () =>
+                      _openMode(context, GameMode.computer, current),
                 ),
                 const SizedBox(height: DesignTokens.gap),
                 PrimaryButton(
                   label: GameMode.twoPlayers.label,
-                  onPressed: () => _openMode(context, GameMode.twoPlayers),
+                  onPressed: () =>
+                      _openMode(context, GameMode.twoPlayers, current),
                 ),
                 const SizedBox(height: DesignTokens.gap * 1.5),
                 Text(
