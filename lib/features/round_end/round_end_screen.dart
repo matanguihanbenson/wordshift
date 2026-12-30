@@ -161,7 +161,10 @@ class _RoundEndScreenState extends State<RoundEndScreen> {
                         textAlign: TextAlign.center,
                         style: theme.textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w800,
-                          color: DesignTokens.teal,
+                          // White, not teal: teal on the teal wash over the blue
+                          // gradient measured about 1.4:1 and was hard to read in
+                          // the browser. The wash keeps the win tone (D-075).
+                          color: DesignTokens.surface,
                         ),
                       ),
                     ),

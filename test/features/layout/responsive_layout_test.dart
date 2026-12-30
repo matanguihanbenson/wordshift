@@ -11,6 +11,7 @@ import 'package:wordshift/core/models/word_pair.dart';
 import 'package:wordshift/core/storage/game_store.dart';
 import 'package:wordshift/core/theme/app_theme.dart';
 import 'package:wordshift/core/theme/design_tokens.dart';
+import 'package:wordshift/core/words/pair_generator.dart';
 import 'package:wordshift/features/game/game_controller.dart';
 import 'package:wordshift/features/game/game_screen.dart';
 import 'package:wordshift/features/home/home_screen.dart';
@@ -20,6 +21,7 @@ import 'package:wordshift/features/online/matchmaking_screen.dart';
 import 'package:wordshift/features/online/room_screen.dart';
 import 'package:wordshift/features/round_end/round_end_screen.dart';
 import 'package:wordshift/features/setup/setup_screen.dart';
+import 'package:wordshift/shared/widgets/arrow_text.dart';
 import 'package:wordshift/shared/widgets/content_frame.dart';
 import 'package:wordshift/shared/widgets/letter_tile.dart';
 import 'package:wordshift/shared/widgets/word_row.dart';
@@ -66,6 +68,13 @@ GameSnapshot _emptySnapshot() => GameSnapshot(
   pvpPoints: 0,
 );
 
+/// A pair that is ready at once, so Setup's pair card is built in the matrix
+/// (D-075). The real generator runs in a background isolate that never answers
+/// under a widget test's fake time, which left the matrix drawing only
+/// "Generating a pair…". Five letters is the widest pair line.
+Future<GeneratedPair?> _readyPair(int length) async =>
+    const GeneratedPair(pair: WordPair('STONE', 'STONY'), moves: 5);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -110,6 +119,7 @@ void main() {
         common: fixtureWords,
         snapshot: _emptySnapshot(),
         mode: GameMode.twoPlayers,
+        pairBuilder: _readyPair,
       ),
     ),
     (
@@ -185,6 +195,27 @@ void main() {
                       '$name overflowed or threw at ${size.width}×${size.height} '
                       'at ${scale}x',
                 );
+                if (name == 'Setup') {
+                  // D-075: bring the pair card into view so the matrix lays it
+                  // out (the list builds far off-screen children lazily), then
+                  // check the pair line was drawn and stays inside the window.
+                  await tester.scrollUntilVisible(
+                    find.byType(ArrowText),
+                    100,
+                    scrollable: find.byType(Scrollable).first,
+                  );
+                  expect(
+                    tester.takeException(),
+                    isNull,
+                    reason:
+                        'Setup pair card overflowed at ${size.width}×${size.height} '
+                        'at ${scale}x',
+                  );
+                  expect(find.text(AppStrings.generatingPair), findsNothing);
+                  final Rect line = tester.getRect(find.byType(ArrowText));
+                  expect(line.left, greaterThanOrEqualTo(0));
+                  expect(line.right, lessThanOrEqualTo(size.width));
+                }
               }
             },
           );
@@ -397,6 +428,39 @@ void main() {
     expect(tester.takeException(), isNull);
     final Rect title = tester.getRect(find.text(AppStrings.appTitle));
     expect(title.top, greaterThanOrEqualTo(notch.top));
+  });
+
+  testWidgets('D-075 · Setup draws the generated pair line with the arrow icon', (
+    WidgetTester tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      SetupScreen(
+        store: store,
+        words: fixtureWords,
+        common: fixtureWords,
+        snapshot: _emptySnapshot(),
+        mode: GameMode.twoPlayers,
+        pairBuilder: _readyPair,
+      ),
+      size: const Size(390, 844),
+      scale: 1.0,
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text(AppStrings.generatingPair), findsNothing);
+    final Finder pairLine = find.byType(ArrowText);
+    expect(pairLine, findsOneWidget);
+    expect(tester.widget<ArrowText>(pairLine).text, 'STONE → STONY');
+    expect(
+      find.descendant(
+        of: pairLine,
+        matching: find.byIcon(Icons.arrow_forward_rounded),
+      ),
+      findsOneWidget,
+    );
+    final Rect line = tester.getRect(pairLine);
+    expect(line.left, greaterThanOrEqualTo(0));
+    expect(line.right, lessThanOrEqualTo(390));
   });
 
   test('R-13 · rule 24 and the decision are filed', () async {

@@ -38,6 +38,7 @@ class SetupScreen extends StatefulWidget {
     required this.common,
     required this.snapshot,
     required this.mode,
+    this.pairBuilder,
   });
 
   final GameStore store;
@@ -48,6 +49,12 @@ class SetupScreen extends StatefulWidget {
 
   final GameSnapshot snapshot;
   final GameMode mode;
+
+  /// Builds the pair for the chosen length, or `null` to use the bundled
+  /// generator off the UI thread. A widget test injects a ready pair so the
+  /// pair card is built under fake time, where the background isolate never
+  /// answers (D-075).
+  final Future<GeneratedPair?> Function(int length)? pairBuilder;
 
   @override
   State<SetupScreen> createState() => _SetupScreenState();
@@ -65,8 +72,15 @@ class _SetupScreenState extends State<SetupScreen> {
   void initState() {
     super.initState();
     _playerOne = TextEditingController(text: widget.snapshot.names[0]);
+    // A stored snapshot from a computer round carries the computer as player 2
+    // (`_resolveNames`), which is not a friend's name: "Play a friend" must not
+    // greet Player 2 as "Computer" (D-075).
     _playerTwo = TextEditingController(
-      text: widget.mode == GameMode.computer ? '' : widget.snapshot.names[1],
+      text:
+          widget.mode == GameMode.computer ||
+              widget.snapshot.names[1] == AppStrings.computerName
+          ? ''
+          : widget.snapshot.names[1],
     );
     _shuffle();
   }
@@ -84,6 +98,24 @@ class _SetupScreenState extends State<SetupScreen> {
       _generating = true;
       _generated = null;
     });
+    final GeneratedPair? generated = await _buildPair();
+    if (!mounted || request != _request) {
+      return;
+    }
+    setState(() {
+      _generating = false;
+      _generated = generated;
+    });
+  }
+
+  /// One pair for the chosen length: from the injected [SetupScreen.pairBuilder]
+  /// when one is given, else from the background isolate (§4.2).
+  Future<GeneratedPair?> _buildPair() async {
+    final Future<GeneratedPair?> Function(int length)? pairBuilder =
+        widget.pairBuilder;
+    if (pairBuilder != null) {
+      return pairBuilder(_length);
+    }
     final List<Object> result = await compute(
       _generatePairInBackground,
       <Object>[
@@ -93,18 +125,13 @@ class _SetupScreenState extends State<SetupScreen> {
         Random().nextInt(1 << 31),
       ],
     );
-    if (!mounted || request != _request) {
-      return;
+    if (result.isEmpty) {
+      return null;
     }
-    setState(() {
-      _generating = false;
-      _generated = result.isEmpty
-          ? null
-          : GeneratedPair(
-              pair: WordPair(result[0] as String, result[1] as String),
-              moves: result[2] as int,
-            );
-    });
+    return GeneratedPair(
+      pair: WordPair(result[0] as String, result[1] as String),
+      moves: result[2] as int,
+    );
   }
 
   void _startRound() {
