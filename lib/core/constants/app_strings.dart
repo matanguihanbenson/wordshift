@@ -94,11 +94,13 @@ abstract final class AppStrings {
   static String score(int playerOne, int playerTwo) =>
       'Player 1: $playerOne — Player 2: $playerTwo';
 
-  static String winnerReachedTarget(int player, String target) =>
-      'Player $player reached $target!';
+  /// [player] is the label the result line shows: "Computer" for player 2 in
+  /// a computer round, otherwise "Player 1" / "Player 2" (D-082).
+  static String winnerReachedTarget(String player, String target) =>
+      '$player reached $target!';
 
-  static String winnerByConcession(int player) =>
-      'Player $player wins by concession.';
+  static String winnerByConcession(String player) =>
+      '$player wins by concession.';
 
   // Round scoring (§6). The spec names the events and the points but no copy, so
   // these lines are agent-written and stay here so a rewrite is one file — same
@@ -111,11 +113,11 @@ abstract final class AppStrings {
       points < 0 ? '$word $points' : '$word +$points';
 
   /// §6.2: the finisher can lose the round on points.
-  static String winnerOnPoints(int player) => 'Player $player wins on points.';
+  static String winnerOnPoints(String player) => '$player wins on points.';
 
   /// §7.3: the ladder ran out, and the higher score takes the round.
-  static String winnerByStalemate(int player) =>
-      'Player $player wins the stuck round.';
+  static String winnerByStalemate(String player) =>
+      '$player wins the stuck round.';
 
   static const String stalemateDraw =
       "It's a draw. Both players keep their points.";
@@ -178,8 +180,8 @@ abstract final class AppStrings {
   ///
   /// The win line and the dead-end line are updated for §6 and §7: the round is
   /// won on points rather than by finishing first, and a dead end now offers a
-  /// paid Undo or a hint. The scoring line is agent-written draft copy — the
-  /// spec gives no How-to-play wording.
+  /// paid Undo, Concede or ending the round (D-050). The scoring line is
+  /// agent-written draft copy — the spec gives no How-to-play wording.
   static const List<String> howToPlaySteps = <String>[
     'You and a friend share one phone. Take turns.',
     'On your turn, change exactly one letter of the current word.',
@@ -187,7 +189,7 @@ abstract final class AppStrings {
     'Letters underlined match the target word in that exact spot.',
     'Every move scores: 15 points for moving closer, 10 otherwise, plus 5 for each new underlined letter.',
     'The round ends when someone plays the target word, which is worth 50 more — and 25 more again if the round took the shortest possible number of moves. The highest score wins.',
-    'If there is no legal move left, take the last word back for 10 points, ask for a hint, or end the round.',
+    'If there is no legal move left, take the last word back for 10 points, concede, or end the round.',
   ];
 
   static const String howToPlayExample =

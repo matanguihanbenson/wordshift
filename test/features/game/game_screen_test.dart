@@ -254,7 +254,7 @@ void main() {
 
     expect(controller.roundEnd, RoundEnd.concession);
     expect(find.byType(RoundEndScreen), findsOneWidget);
-    expect(announced, <String>[AppStrings.winnerByConcession(2)]);
+    expect(announced, <String>[AppStrings.winnerByConcession('Player 2')]);
   });
 
   testWidgets('D-074 · without announcement support the board uses live '

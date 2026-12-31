@@ -81,25 +81,37 @@ class _RoundEndScreenState extends State<RoundEndScreen> {
     );
   }
 
+  /// The name a result line calls a player: "Computer" for player 2 in a
+  /// computer round, never "Player 2" (D-082).
+  String _playerLabel(GameController controller, int player) =>
+      controller.mode == GameMode.computer && player == 2
+          ? AppStrings.computerName
+          : AppStrings.defaultPlayerName(player);
+
   /// Why the round stopped, in the terms §6.2 and §7.3 decide it by.
   String _headline(GameController controller) {
     final int? winner = controller.winner;
     switch (controller.roundEnd) {
       case RoundEnd.concession:
-        return AppStrings.winnerByConcession(winner ?? 1);
+        return AppStrings.winnerByConcession(
+          _playerLabel(controller, winner ?? 1),
+        );
       case RoundEnd.computerStuck:
         return AppStrings.computerStuck;
       case RoundEnd.stalemate:
         return winner == null
             ? AppStrings.stalemateDraw
-            : AppStrings.winnerByStalemate(winner);
+            : AppStrings.winnerByStalemate(_playerLabel(controller, winner));
       case RoundEnd.targetReached:
         final int won = winner ?? 1;
         // Finishing is worth 50 (and 25 more at par), so the finisher usually
         // wins — but the round is settled on points, so say so when they differ.
         return controller.finisher == won
-            ? AppStrings.winnerReachedTarget(won, controller.target)
-            : AppStrings.winnerOnPoints(won);
+            ? AppStrings.winnerReachedTarget(
+                _playerLabel(controller, won),
+                controller.target,
+              )
+            : AppStrings.winnerOnPoints(_playerLabel(controller, won));
       case null:
         return '';
     }
