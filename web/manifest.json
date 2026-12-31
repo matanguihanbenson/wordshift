@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#2F69C7",
     "theme_color": "#2F69C7",
-    "description": "A two-player word ladder game on one device. Take turns changing one letter to turn the start word into the target word. The first to play the target wins the round.",
+    "description": "A two-player word ladder game on one device. Take turns changing one letter to turn the start word into the target word. Every move scores points, and the highest score wins the round.",
     "orientation": "any",
     "prefer_related_applications": false,
     "icons": [

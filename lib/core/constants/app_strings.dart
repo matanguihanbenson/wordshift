@@ -115,9 +115,11 @@ abstract final class AppStrings {
   /// §6.2: the finisher can lose the round on points.
   static String winnerOnPoints(String player) => '$player wins on points.';
 
-  /// §7.3: the ladder ran out, and the higher score takes the round.
+  /// §7.3: the ladder ran out, and the higher score takes the round. "a"
+  /// rather than "the" so "Computer wins a stuck round." fits on one line at
+  /// 390 wide (D-083).
   static String winnerByStalemate(String player) =>
-      '$player wins the stuck round.';
+      '$player wins a stuck round.';
 
   static const String stalemateDraw =
       "It's a draw. Both players keep their points.";
