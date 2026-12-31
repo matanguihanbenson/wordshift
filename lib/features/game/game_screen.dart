@@ -172,7 +172,17 @@ class _GameScreenState extends State<GameScreen> {
       context: context,
       builder: (BuildContext dialogContext) {
         final ThemeData theme = Theme.of(dialogContext);
+        final double windowWidth = MediaQuery.sizeOf(dialogContext).width;
         return AlertDialog(
+          // Rule 24: the 40 px side insets below leave the dialog 115 px wide
+          // on a window narrower than any phone (200% browser zoom at 390 px
+          // is 195 CSS px, D-084), and the buttons break mid-word. Below the
+          // narrowest phone width the inset shrinks with the window; at 320 px
+          // and wider the Material default stays.
+          insetPadding: EdgeInsets.symmetric(
+            horizontal: windowWidth < 320 ? windowWidth * 0.08 : 40,
+            vertical: 24,
+          ),
           backgroundColor: DesignTokens.creamPill,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(

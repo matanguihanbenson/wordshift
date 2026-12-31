@@ -187,7 +187,15 @@ class _SetupScreenState extends State<SetupScreen> {
     final ThemeData theme = Theme.of(context);
     final WordPair? pair = _generated?.pair;
     return GameScaffold(
-      appBar: AppBar(title: Text(widget.mode.label)),
+      appBar: AppBar(
+        // Rule 24: on a window narrower than any phone (200% browser zoom at
+        // 390 px is 195 CSS px, D-084) the default title cuts "Play a friend"
+        // to "Play a frie…". Scale the title down to keep every letter.
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(widget.mode.label),
+        ),
+      ),
       watermark: const <String>[AppAssets.watermarkWord],
       // Rule 24: safe area plus a capped, centred column, so a tablet does not
       // stretch two text fields and a button across the whole width.
