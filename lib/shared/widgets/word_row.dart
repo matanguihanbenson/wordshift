@@ -10,9 +10,11 @@ import 'letter_tile.dart';
 /// The row measures itself instead of assuming a tile size: the available width
 /// minus the gaps, divided by the word length. That one formula covers 3, 4 and
 /// 5 letters, and it is what makes five tiles fit the narrowest target (360)
-/// without ever scrolling sideways. The result is clamped between a tappable
-/// floor and a readable ceiling — never below 44, and never so large that a
-/// tablet draws five oversized letters.
+/// without ever scrolling sideways. The result is capped at a readable ceiling
+/// and shrinks below the 44 px tap floor when the row is too narrow for it
+/// (D-085: 390 at 200% zoom is 195 CSS px, which cannot hold four 44 px tiles
+/// and their gaps). Height keeps the tile shape but never drops under 44 px, so
+/// a narrow tile is still a legal tap target.
 ///
 /// `animate` gives the newest row a small pop (D-016 direction) — it runs only on
 /// the row that just joined the ladder, so a long ladder does not animate on
@@ -45,15 +47,20 @@ class WordRow extends StatelessWidget {
             ? constraints.maxWidth - gap * (count - 1)
             : DesignTokens.tileMinWidth * count;
         // Floored, so the tiles plus their gaps can never add up to a fraction
-        // more than the row and trip a one-pixel overflow.
+        // more than the row and trip a one-pixel overflow. No tap floor here:
+        // below 320 the tiles shrink so every letter stays inside the window
+        // (D-085). At 320 and wider the fit is already above 44.
         final double width = math
             .min(
               DesignTokens.tileMaxWidth,
-              math.max(DesignTokens.tileMinWidth, available / count),
+              math.max(0.0, available / count),
             )
             .floorToDouble();
+        // Keeps the tile shape; at 320 and wider this equals the old height
+        // (width * aspect, at least 55). A shrunken tile stays at least 44 px
+        // tall so it remains a legal tap target (D-085).
         final double height = math.max(
-          DesignTokens.tileMinHeight,
+          DesignTokens.tileMinWidth,
           width * DesignTokens.tileAspect,
         );
         return Row(

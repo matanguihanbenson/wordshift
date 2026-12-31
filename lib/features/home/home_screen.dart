@@ -86,14 +86,25 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _build(BuildContext context, GameSnapshot current) {
     final ThemeData theme = Theme.of(context);
+    // Below 320 the two 24 px insets leave 99 px for the content at 390 at
+    // 200% zoom (195 CSS px), so button labels and the title broke inside
+    // words and the score pill was squeezed to a sliver (D-085). There the
+    // frame gives up its inset and the scroll view keeps one 12 px gap, the
+    // same side margin as the Game screen (171 px of content at 195 CSS px).
+    // 320 and wider keep both 24 px insets unchanged.
+    final bool narrow = MediaQuery.sizeOf(context).width < 320;
+    final EdgeInsets inset = EdgeInsets.all(
+      narrow ? DesignTokens.gap : DesignTokens.gap * 2,
+    );
     return GameScaffold(
       // Home has no round of its own, so the word behind it is the game's name
       // (§4.4).
       watermark: const <String>[AppAssets.watermarkWord],
       body: SafeArea(
         child: ContentFrame(
+          padding: narrow ? EdgeInsets.zero : inset,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(DesignTokens.gap * 2),
+            padding: inset,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -101,11 +112,21 @@ class _HomeScreenState extends State<HomeScreen> {
                 // The match score travels with the player, so Home shows the same
                 // pill the board does (§4.1).
                 GameTopBar(score: current.score),
-                Text(
-                  AppStrings.appTitle,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.displaySmall?.copyWith(
-                    fontWeight: FontWeight.w800,
+                // "WordShift" is one word, so it cannot wrap between words;
+                // FittedBox shrinks it to stay on one line instead of splitting
+                // into "Word" / "Shift" below 320 or with raised text (D-085).
+                // Center gives the box loose width, so at normal sizes it keeps
+                // the title's own height and only centres it, as before.
+                Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      AppStrings.appTitle,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.displaySmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: DesignTokens.gap / 2),

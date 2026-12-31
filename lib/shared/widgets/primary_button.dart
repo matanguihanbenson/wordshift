@@ -48,6 +48,12 @@ class _PrimaryButtonState extends State<PrimaryButton> {
       DesignTokens.radius(context, large: !secondary),
     );
     final bool sunk = _pressed && enabled;
+    // At a large text setting the label needs more of the button's width, or a
+    // long single word ("Leaderboard" at 320 px and 2x text) breaks inside the
+    // word. Halving the side padding only when text is scaled past 1.75x keeps
+    // every word whole and still wraps only at spaces (D-085); normal text
+    // keeps the 24 px padding on every screen.
+    final bool bigText = MediaQuery.textScalerOf(context).scale(16) > 28;
     final Color label = secondary ? DesignTokens.inkOutline : DesignTokens.surface;
     // A disabled button keeps its shape but loses the "press me" green, so it
     // never looks like an action that simply failed.
@@ -90,7 +96,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
                 disabledForegroundColor: label.withValues(alpha: 0.5),
                 elevation: 0,
                 padding: EdgeInsets.symmetric(
-                  horizontal: DesignTokens.gap * 2,
+                  horizontal: bigText ? DesignTokens.gap : DesignTokens.gap * 2,
                   vertical: DesignTokens.gap,
                 ),
                 minimumSize: const Size(0, DesignTokens.tapTargetMin),
@@ -103,6 +109,9 @@ class _PrimaryButtonState extends State<PrimaryButton> {
                 overlayColor: WidgetStatePropertyAll<Color>(
                   DesignTokens.inkOutline.withValues(alpha: 0.10),
                 ),
+                // Desktop web defaults to compact density, which cut the
+                // 48 px tap minimum down to 40 px (D-085).
+                visualDensity: VisualDensity.standard,
               ),
           child: Text(widget.label, textAlign: TextAlign.center),
         ),
@@ -110,3 +119,4 @@ class _PrimaryButtonState extends State<PrimaryButton> {
     );
   }
 }
+

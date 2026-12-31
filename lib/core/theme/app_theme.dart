@@ -73,6 +73,12 @@ ThemeData buildAppTheme() {
       titleTextStyle: _fredoka(textTheme.titleLarge, 20, FontWeight.w700)
           ?.copyWith(color: DesignTokens.surface),
     ),
+    // Desktop platforms default to compact visual density, which shaves 8 px
+    // off every Material button and segment: the 48 px tap minimum drew 40 px
+    // and the word-length segments 32 px on the web (D-085). Standard density
+    // plus the existing tap-size minimum keeps every control at least 44 px
+    // tall on screen on every platform, with the same colours, shape and
+    // spacing.
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: DesignTokens.goGreen,
@@ -80,7 +86,7 @@ ThemeData buildAppTheme() {
         textStyle: _fredoka(textTheme.labelLarge, 16, FontWeight.w700),
         shape: shape,
         minimumSize: const Size(88, DesignTokens.tapTargetMin),
-      ),
+      ).copyWith(visualDensity: VisualDensity.standard),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
@@ -90,6 +96,16 @@ ThemeData buildAppTheme() {
         textStyle: _fredoka(textTheme.labelLarge, 16, FontWeight.w700),
         shape: shape,
         minimumSize: const Size(88, DesignTokens.tapTargetMin),
+      ).copyWith(visualDensity: VisualDensity.standard),
+    ),
+    // Back buttons in every AppBar: the icon keeps its place at the centre of
+    // the leading slot, only the tap box grows to the 48 px minimum (D-085).
+    iconButtonTheme: IconButtonThemeData(
+      style: ButtonStyle(
+        visualDensity: VisualDensity.standard,
+        minimumSize: const WidgetStatePropertyAll<Size>(
+          Size(DesignTokens.tapTargetMin, DesignTokens.tapTargetMin),
+        ),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -142,6 +158,14 @@ ThemeData buildAppTheme() {
         foregroundColor: const WidgetStatePropertyAll<Color>(
           DesignTokens.inkOutline,
         ),
+        // Segments ignore minimumSize, and an outer box only stretches the
+        // outlined track, not the faces. Vertical padding grows the faces
+        // themselves to about 48 px tall at normal text, and standard density
+        // keeps desktop web from shaving 8 px off (D-085).
+        padding: const WidgetStatePropertyAll<EdgeInsets>(
+          EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        ),
+        visualDensity: VisualDensity.standard,
       ),
     ),
   );

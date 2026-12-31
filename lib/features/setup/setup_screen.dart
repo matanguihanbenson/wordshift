@@ -226,6 +226,8 @@ class _SetupScreenState extends State<SetupScreen> {
                 style: theme.textTheme.labelLarge,
               ),
               const SizedBox(height: DesignTokens.gap / 2),
+              // The segment height comes from the theme's vertical padding
+              // (D-085), so each face fills the whole outlined bar.
               SegmentedButton<int>(
                 segments: const <ButtonSegment<int>>[
                   ButtonSegment<int>(value: 3, label: Text('3')),

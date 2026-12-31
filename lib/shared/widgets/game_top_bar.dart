@@ -27,7 +27,14 @@ class GameTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final double side = (constraints.maxWidth * 0.14).clamp(40.0, 64.0);
+        // Below 320 the 40 px floor left the pill only a sliver of the bar at
+        // 195 CSS px (D-085). The mascot and gear shrink to 32 px there so the
+        // score keeps its own size; 320 and wider keep the 40 px floor.
+        final bool narrow = MediaQuery.sizeOf(context).width < 320;
+        final double side = (constraints.maxWidth * 0.14).clamp(
+          narrow ? 32.0 : 40.0,
+          64.0,
+        );
         final double stroke = DesignTokens.stroke(context);
         return Padding(
           padding: EdgeInsets.only(bottom: DesignTokens.gap),
