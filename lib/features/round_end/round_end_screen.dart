@@ -8,6 +8,7 @@ import '../../core/storage/game_store.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../shared/widgets/announcement.dart';
 import '../../shared/widgets/content_frame.dart';
+import '../../shared/widgets/focus_ring.dart';
 import '../../shared/widgets/game_scaffold.dart';
 import '../../shared/widgets/ladder_view.dart';
 import '../../shared/widgets/primary_button.dart';
@@ -85,8 +86,8 @@ class _RoundEndScreenState extends State<RoundEndScreen> {
   /// computer round, never "Player 2" (D-082).
   String _playerLabel(GameController controller, int player) =>
       controller.mode == GameMode.computer && player == 2
-          ? AppStrings.computerName
-          : AppStrings.defaultPlayerName(player);
+      ? AppStrings.computerName
+      : AppStrings.defaultPlayerName(player);
 
   /// Why the round stopped, in the terms §6.2 and §7.3 decide it by.
   String _headline(GameController controller) {
@@ -135,7 +136,12 @@ class _RoundEndScreenState extends State<RoundEndScreen> {
         .join('   ');
     final String headline = _headline(controller);
     return GameScaffold(
-      appBar: AppBar(title: const Text(AppStrings.roundEndTitle)),
+      appBar: AppBar(
+        leading: Navigator.of(context).canPop()
+            ? const FocusBackButton()
+            : null,
+        title: const Text(AppStrings.roundEndTitle),
+      ),
       watermark: const <String>[AppAssets.watermarkWord],
       body: SafeArea(
         // Rule 24: the result, the breakdown and the ladder scroll instead of

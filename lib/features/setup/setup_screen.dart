@@ -17,6 +17,7 @@ import '../../shared/widgets/arrow_text.dart';
 import '../../shared/widgets/chunky_card.dart';
 import '../../shared/widgets/chunky_field.dart';
 import '../../shared/widgets/content_frame.dart';
+import '../../shared/widgets/focus_ring.dart';
 import '../../shared/widgets/game_scaffold.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../game/game_controller.dart';
@@ -131,12 +132,7 @@ class _SetupScreenState extends State<SetupScreen> {
     final Stopwatch? watch = kWordTiming ? (Stopwatch()..start()) : null;
     final List<Object> result = await compute(
       _generatePairInBackground,
-      <Object>[
-        _length,
-        widget.words,
-        widget.common,
-        Random().nextInt(1 << 31),
-      ],
+      <Object>[_length, widget.words, widget.common, Random().nextInt(1 << 31)],
     );
     if (watch != null) {
       watch.stop();
@@ -188,13 +184,14 @@ class _SetupScreenState extends State<SetupScreen> {
     final WordPair? pair = _generated?.pair;
     return GameScaffold(
       appBar: AppBar(
+        // Only when the route can pop, like the automatic button it replaces.
+        leading: Navigator.of(context).canPop()
+            ? const FocusBackButton()
+            : null,
         // Rule 24: on a window narrower than any phone (200% browser zoom at
         // 390 px is 195 CSS px, D-084) the default title cuts "Play a friend"
         // to "Play a frie…". Scale the title down to keep every letter.
-        title: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(widget.mode.label),
-        ),
+        title: FittedBox(fit: BoxFit.scaleDown, child: Text(widget.mode.label)),
       ),
       watermark: const <String>[AppAssets.watermarkWord],
       // Rule 24: safe area plus a capped, centred column, so a tablet does not
@@ -227,18 +224,46 @@ class _SetupScreenState extends State<SetupScreen> {
               ),
               const SizedBox(height: DesignTokens.gap / 2),
               // The segment height comes from the theme's vertical padding
-              // (D-085), so each face fills the whole outlined bar.
-              SegmentedButton<int>(
-                segments: const <ButtonSegment<int>>[
-                  ButtonSegment<int>(value: 3, label: Text('3')),
-                  ButtonSegment<int>(value: 4, label: Text('4')),
-                  ButtonSegment<int>(value: 5, label: Text('5')),
-                ],
-                selected: <int>{_length},
-                onSelectionChanged: (Set<int> selection) {
-                  setState(() => _length = selection.first);
-                  _shuffle();
-                },
+              // (D-085), so each face fills the whole outlined bar. The ring
+              // follows the bar's pill corners; the theme tints the focused
+              // segment inside it (D-086).
+              FocusRing(
+                borderRadius: BorderRadius.circular(
+                  DesignTokens.tapTargetMin / 2,
+                ),
+                child: SegmentedButton<int>(
+                  segments: <ButtonSegment<int>>[
+                    ButtonSegment<int>(
+                      value: 3,
+                      label: Semantics(
+                        label: '3 letters',
+                        excludeSemantics: true,
+                        child: Text('3'),
+                      ),
+                    ),
+                    ButtonSegment<int>(
+                      value: 4,
+                      label: Semantics(
+                        label: '4 letters',
+                        excludeSemantics: true,
+                        child: Text('4'),
+                      ),
+                    ),
+                    ButtonSegment<int>(
+                      value: 5,
+                      label: Semantics(
+                        label: '5 letters',
+                        excludeSemantics: true,
+                        child: Text('5'),
+                      ),
+                    ),
+                  ],
+                  selected: <int>{_length},
+                  onSelectionChanged: (Set<int> selection) {
+                    setState(() => _length = selection.first);
+                    _shuffle();
+                  },
+                ),
               ),
               const SizedBox(height: DesignTokens.gap * 1.5),
               // The generated pair is the option this screen is about, so it gets
@@ -266,9 +291,14 @@ class _SetupScreenState extends State<SetupScreen> {
                           ),
                         ),
                       const SizedBox(height: DesignTokens.gap),
-                      OutlinedButton(
-                        onPressed: _generating ? null : _shuffle,
-                        child: const Text(AppStrings.shufflePair),
+                      FocusRing(
+                        borderRadius: BorderRadius.circular(
+                          DesignTokens.tileRadius,
+                        ),
+                        child: OutlinedButton(
+                          onPressed: _generating ? null : _shuffle,
+                          child: const Text(AppStrings.shufflePair),
+                        ),
                       ),
                     ],
                   ),

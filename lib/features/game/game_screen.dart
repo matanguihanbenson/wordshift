@@ -9,6 +9,7 @@ import '../../core/theme/design_tokens.dart';
 import '../../shared/widgets/announcement.dart';
 import '../../shared/widgets/chunky_field.dart';
 import '../../shared/widgets/content_frame.dart';
+import '../../shared/widgets/focus_ring.dart';
 import '../../shared/widgets/game_scaffold.dart';
 import '../../shared/widgets/game_top_bar.dart';
 import '../../shared/widgets/ladder_view.dart';
@@ -255,7 +256,12 @@ class _GameScreenState extends State<GameScreen> {
       builder: (BuildContext context, Widget? _) {
         final ThemeData theme = Theme.of(context);
         return GameScaffold(
-          appBar: AppBar(title: const Text(AppStrings.appTitle)),
+          appBar: AppBar(
+            leading: Navigator.of(context).canPop()
+                ? const FocusBackButton()
+                : null,
+            title: const Text(AppStrings.appTitle),
+          ),
           // The board's watermark is the round itself: both words the players
           // are working between (§4.4).
           watermark: <String>[_controller.startWord, _controller.target],
@@ -265,160 +271,183 @@ class _GameScreenState extends State<GameScreen> {
             child: ContentFrame(
               padding: const EdgeInsets.all(DesignTokens.gap),
               fill: true,
-              child: Column(
-                children: <Widget>[
-                  GameTopBar(score: _controller.score),
-                  // The ladder and every control above Submit scroll together
-                  // (§3.3): a short screen or a large text setting must not
-                  // produce an overflow strip or hide the current word.
-                  Expanded(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        children: <Widget>[
-                          BoardHeader(
-                            target: _controller.target,
-                            startWord: _controller.startWord,
-                          ),
-                          const SizedBox(height: DesignTokens.gap),
-                          LadderView(
-                            rows: _controller.displayLadder,
-                            selectedIndex: _controller.selectedIndex,
-                            onTileTap: _selectTile,
-                            editableLast: true,
-                            scrollable: false,
-                          ),
-                          MessageBar(
-                            rejection: _controller.rejection,
-                            message: _controller.rejection == null
-                                ? ''
-                                : AppStrings.rejectionMessage(
-                                    _controller.rejection!,
-                                  ),
-                          ),
-                          if (_controller.isComputerTurn)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              // The computer's turn replaces the banner, so it
-                              // is spoken once the same way (D-074).
-                              child: Announcement(
-                                message: AppStrings.thinking,
-                                child: Text(
-                                  AppStrings.thinking,
-                                  style: theme.textTheme.titleMedium,
-                                ),
+              // Keyboard order (D-086): the scroll content (tiles, field,
+              // Undo, Hint, Concede) comes before the pinned Submit, whatever
+              // the screen height. By geometry alone the pinned button sits
+              // above the scroll area on a short screen, so Tab reached it
+              // twice and before the field.
+              child: FocusTraversalGroup(
+                policy: OrderedTraversalPolicy(),
+                child: Column(
+                  children: <Widget>[
+                    GameTopBar(score: _controller.score),
+                    // The ladder and every control above Submit scroll together
+                    // (§3.3): a short screen or a large text setting must not
+                    // produce an overflow strip or hide the current word.
+                    Expanded(
+                      child: FocusTraversalOrder(
+                        order: const NumericFocusOrder(1),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            children: <Widget>[
+                              BoardHeader(
+                                target: _controller.target,
+                                startWord: _controller.startWord,
                               ),
-                            )
-                          else
-                            TurnBanner(
-                              player: _controller.currentPlayer,
-                              name: _controller
-                                  .names[_controller.currentPlayer - 1],
-                            ),
-                          const SizedBox(height: DesignTokens.gap / 2),
-                          Text(
-                            AppStrings.moveCount(_controller.moveCount),
-                            style: theme.textTheme.bodySmall,
-                          ),
-                          // Scores move every turn (§6.1), so the running round total has
-                          // to be on the board rather than only on the round-end screen.
-                          Text(
-                            AppStrings.roundScore(
-                              _controller.roundPoints(1),
-                              _controller.roundPoints(2),
-                            ),
-                            style: theme.textTheme.bodySmall,
-                          ),
-                          // The hint names a word, so it is spoken once when it
-                          // appears, like a refusal (D-078). The live region
-                          // stays in the tree while there is no hint.
-                          Announcement(
-                            key: const ValueKey<String>('hint-announcement'),
-                            message: _controller.hint == null
-                                ? null
-                                : AppStrings.hintNames(_controller.hint!),
-                            child: _controller.hint == null
-                                ? const SizedBox.shrink()
-                                : Padding(
-                                    padding: const EdgeInsets.only(top: 4),
+                              const SizedBox(height: DesignTokens.gap),
+                              LadderView(
+                                rows: _controller.displayLadder,
+                                selectedIndex: _controller.selectedIndex,
+                                onTileTap: _selectTile,
+                                editableLast: true,
+                                scrollable: false,
+                              ),
+                              MessageBar(
+                                rejection: _controller.rejection,
+                                message: _controller.rejection == null
+                                    ? ''
+                                    : AppStrings.rejectionMessage(
+                                        _controller.rejection!,
+                                      ),
+                              ),
+                              if (_controller.isComputerTurn)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
+                                  ),
+                                  // The computer's turn replaces the banner, so it
+                                  // is spoken once the same way (D-074).
+                                  child: Announcement(
+                                    message: AppStrings.thinking,
                                     child: Text(
-                                      AppStrings.hintNames(_controller.hint!),
-                                      style: theme.textTheme.titleSmall
-                                          ?.copyWith(
-                                            color: DesignTokens.teal,
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: 1,
-                                          ),
+                                      AppStrings.thinking,
+                                      style: theme.textTheme.titleMedium,
                                     ),
                                   ),
-                          ),
-                          const SizedBox(height: DesignTokens.gap / 2),
-                          if (_controller.isStalemate)
-                            _StalemateOffer(
-                              controller: _controller,
-                              onDecline: _declineStalemate,
-                              onConcede: _concede,
-                            )
-                          else ...<Widget>[
-                            // The field is the "type a letter" half of the decided input
-                            // method (D-013): tap a tile, then type into this one-character
-                            // field. No alphabet board is invented.
-                            ChunkyField(
-                              label: 'Type one letter',
-                              controller: _letterField,
-                              focusNode: _letterFocus,
-                              maxLength: 1,
-                              textCapitalization: TextCapitalization.characters,
-                              textInputAction: TextInputAction.done,
-                              onChanged: _typeLetter,
-                              onSubmitted: _submitFromKeyboard,
-                            ),
-                            const SizedBox(height: DesignTokens.gap),
-                            // Wrapped rather than three equal columns: at the largest
-                            // text setting "Concede" is wider than a third of a small
-                            // phone, and a wrapped button is readable where a squeezed
-                            // one is not (rule 24).
-                            Wrap(
-                              alignment: WrapAlignment.center,
-                              spacing: DesignTokens.gap,
-                              runSpacing: DesignTokens.gap / 2,
-                              children: <Widget>[
-                                PrimaryButton(
-                                  label: AppStrings.undo,
-                                  onPressed: _controller.isComputerTurn
-                                      ? null
-                                      : _undo,
-                                  secondary: true,
+                                )
+                              else
+                                TurnBanner(
+                                  player: _controller.currentPlayer,
+                                  name: _controller
+                                      .names[_controller.currentPlayer - 1],
                                 ),
-                                PrimaryButton(
-                                  label: AppStrings.hint,
-                                  onPressed: _controller.isComputerTurn
-                                      ? null
-                                      : _hint,
-                                  secondary: true,
+                              const SizedBox(height: DesignTokens.gap / 2),
+                              Text(
+                                AppStrings.moveCount(_controller.moveCount),
+                                style: theme.textTheme.bodySmall,
+                              ),
+                              // Scores move every turn (§6.1), so the running round total has
+                              // to be on the board rather than only on the round-end screen.
+                              Text(
+                                AppStrings.roundScore(
+                                  _controller.roundPoints(1),
+                                  _controller.roundPoints(2),
                                 ),
-                                PrimaryButton(
-                                  label: AppStrings.concede,
-                                  onPressed: _controller.isComputerTurn
-                                      ? null
-                                      : _concede,
-                                  secondary: true,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                              // The hint names a word, so it is spoken once when it
+                              // appears, like a refusal (D-078). The live region
+                              // stays in the tree while there is no hint.
+                              Announcement(
+                                key: const ValueKey<String>(
+                                  'hint-announcement',
+                                ),
+                                message: _controller.hint == null
+                                    ? null
+                                    : AppStrings.hintNames(_controller.hint!),
+                                child: _controller.hint == null
+                                    ? const SizedBox.shrink()
+                                    : Padding(
+                                        padding: const EdgeInsets.only(top: 4),
+                                        child: Text(
+                                          AppStrings.hintNames(
+                                            _controller.hint!,
+                                          ),
+                                          style: theme.textTheme.titleSmall
+                                              ?.copyWith(
+                                                color: DesignTokens.teal,
+                                                fontWeight: FontWeight.w700,
+                                                letterSpacing: 1,
+                                              ),
+                                        ),
+                                      ),
+                              ),
+                              const SizedBox(height: DesignTokens.gap / 2),
+                              if (_controller.isStalemate)
+                                _StalemateOffer(
+                                  controller: _controller,
+                                  onDecline: _declineStalemate,
+                                  onConcede: _concede,
+                                )
+                              else ...<Widget>[
+                                // The field is the "type a letter" half of the decided input
+                                // method (D-013): tap a tile, then type into this one-character
+                                // field. No alphabet board is invented.
+                                ChunkyField(
+                                  label: 'Type one letter',
+                                  controller: _letterField,
+                                  focusNode: _letterFocus,
+                                  maxLength: 1,
+                                  textCapitalization:
+                                      TextCapitalization.characters,
+                                  textInputAction: TextInputAction.done,
+                                  onChanged: _typeLetter,
+                                  onSubmitted: _submitFromKeyboard,
+                                ),
+                                const SizedBox(height: DesignTokens.gap),
+                                // Wrapped rather than three equal columns: at the largest
+                                // text setting "Concede" is wider than a third of a small
+                                // phone, and a wrapped button is readable where a squeezed
+                                // one is not (rule 24).
+                                Wrap(
+                                  alignment: WrapAlignment.center,
+                                  spacing: DesignTokens.gap,
+                                  runSpacing: DesignTokens.gap / 2,
+                                  children: <Widget>[
+                                    PrimaryButton(
+                                      label: AppStrings.undo,
+                                      onPressed: _controller.isComputerTurn
+                                          ? null
+                                          : _undo,
+                                      secondary: true,
+                                    ),
+                                    PrimaryButton(
+                                      label: AppStrings.hint,
+                                      onPressed: _controller.isComputerTurn
+                                          ? null
+                                          : _hint,
+                                      secondary: true,
+                                    ),
+                                    PrimaryButton(
+                                      label: AppStrings.concede,
+                                      onPressed: _controller.isComputerTurn
+                                          ? null
+                                          : _concede,
+                                      secondary: true,
+                                    ),
+                                  ],
                                 ),
                               ],
-                            ),
-                          ],
-                        ],
+                            ],
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                  // Pinned (§3.3, R-11): the ladder scrolls, the action does not.
-                  if (!_controller.isStalemate) ...<Widget>[
-                    const SizedBox(height: DesignTokens.gap / 2),
-                    PrimaryButton(
-                      label: AppStrings.submit,
-                      onPressed: _controller.isComputerTurn ? null : _submit,
-                    ),
+                    // Pinned (§3.3, R-11): the ladder scrolls, the action does not.
+                    if (!_controller.isStalemate) ...<Widget>[
+                      const SizedBox(height: DesignTokens.gap / 2),
+                      FocusTraversalOrder(
+                        order: const NumericFocusOrder(2),
+                        child: PrimaryButton(
+                          label: AppStrings.submit,
+                          onPressed: _controller.isComputerTurn
+                              ? null
+                              : _submit,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

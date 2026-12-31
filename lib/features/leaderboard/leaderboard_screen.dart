@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../shared/widgets/content_frame.dart';
+import '../../shared/widgets/focus_ring.dart';
 import '../../shared/widgets/preview_badge.dart';
 
 /// Ranked leaderboard, UI only (D-028).
@@ -25,6 +26,9 @@ class LeaderboardScreen extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
+        leading: Navigator.of(context).canPop()
+            ? const FocusBackButton()
+            : null,
         title: const Text(AppStrings.leaderboard),
         actions: const <Widget>[
           Padding(

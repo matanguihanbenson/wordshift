@@ -4,6 +4,7 @@ import '../../core/constants/app_strings.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../shared/widgets/arrow_text.dart';
 import '../../shared/widgets/content_frame.dart';
+import '../../shared/widgets/focus_ring.dart';
 import '../../shared/widgets/primary_button.dart';
 
 /// Plain-language rules (§7.5). No video and no animation in the MVP.
@@ -14,7 +15,12 @@ class HowToPlayScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.howToPlay)),
+      appBar: AppBar(
+        leading: Navigator.of(context).canPop()
+            ? const FocusBackButton()
+            : null,
+        title: const Text(AppStrings.howToPlay),
+      ),
       // Rule 24: safe area plus the shared frame, so long steps scroll and the
       // text stays at a readable width on a tablet.
       body: SafeArea(

@@ -70,8 +70,11 @@ ThemeData buildAppTheme() {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: true,
-      titleTextStyle: _fredoka(textTheme.titleLarge, 20, FontWeight.w700)
-          ?.copyWith(color: DesignTokens.surface),
+      titleTextStyle: _fredoka(
+        textTheme.titleLarge,
+        20,
+        FontWeight.w700,
+      )?.copyWith(color: DesignTokens.surface),
     ),
     // Desktop platforms default to compact visual density, which shaves 8 px
     // off every Material button and segment: the 48 px tap minimum drew 40 px
@@ -124,17 +127,11 @@ ThemeData buildAppTheme() {
       fillColor: DesignTokens.surface,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(DesignTokens.tileRadius),
-        borderSide: const BorderSide(
-          color: DesignTokens.inkOutline,
-          width: 2,
-        ),
+        borderSide: const BorderSide(color: DesignTokens.inkOutline, width: 2),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(DesignTokens.tileRadius),
-        borderSide: const BorderSide(
-          color: DesignTokens.inkOutline,
-          width: 2,
-        ),
+        borderSide: const BorderSide(color: DesignTokens.inkOutline, width: 2),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(DesignTokens.tileRadius),
@@ -158,6 +155,24 @@ ThemeData buildAppTheme() {
         foregroundColor: const WidgetStatePropertyAll<Color>(
           DesignTokens.inkOutline,
         ),
+        // Keyboard focus on a segment (D-086): the focused face gets a strong
+        // go-green tint so the reader sees which of the three is active, while
+        // the FocusRing around the whole bar shows the control itself. Hover
+        // and press keep the quiet navy overlay they had.
+        overlayColor: WidgetStateProperty.resolveWith<Color?>((
+          Set<WidgetState> states,
+        ) {
+          if (states.contains(WidgetState.pressed)) {
+            return DesignTokens.inkOutline.withValues(alpha: 0.12);
+          }
+          if (states.contains(WidgetState.hovered)) {
+            return DesignTokens.inkOutline.withValues(alpha: 0.08);
+          }
+          if (states.contains(WidgetState.focused)) {
+            return DesignTokens.goGreen.withValues(alpha: 0.55);
+          }
+          return null;
+        }),
         // Segments ignore minimumSize, and an outer box only stretches the
         // outlined track, not the faces. Vertical padding grows the faces
         // themselves to about 48 px tall at normal text, and standard density

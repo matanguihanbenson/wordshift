@@ -11,7 +11,13 @@ import '../../core/theme/design_tokens.dart';
 /// teal — the status tone the rules already use for "correct" — while the
 /// selected tile is marked with a go-green outline and a lifted shadow, so
 /// "picked" and "right" never look alike.
-class LetterTile extends StatelessWidget {
+///
+/// Keyboard focus (D-086) lights the tile with the same go-green outline and
+/// lift as the selected tile, so Tab shows where the next Enter lands without a
+/// new style and without moving anything. The reader always hears the match
+/// state, not only the underline; the letter itself is excluded so it is not
+/// read twice.
+class LetterTile extends StatefulWidget {
   const LetterTile({
     super.key,
     required this.letter,
@@ -26,15 +32,63 @@ class LetterTile extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
+  State<LetterTile> createState() => _LetterTileState();
+}
+
+class _LetterTileState extends State<LetterTile> {
+  bool _focused = false;
+  bool _focusLit = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Highlight-mode changes (pointer vs keyboard) are sent on their own
+    // channel, not through the focus manager's normal listeners.
+    FocusManager.instance.addHighlightModeListener(_handleModeChange);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeHighlightModeListener(_handleModeChange);
+    super.dispose();
+  }
+
+  void _handleModeChange(FocusHighlightMode mode) => _syncFocusLight();
+
+  bool get _shouldLight =>
+      _focused &&
+      FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+
+  void _syncFocusLight() {
+    if (!mounted) {
+      return;
+    }
+    final bool light = _shouldLight;
+    if (light != _focusLit) {
+      setState(() => _focusLit = light);
+    }
+  }
+
+  void _handleFocusChange(bool hasFocus) {
+    _focused = hasFocus;
+    _syncFocusLight();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final double stroke = DesignTokens.stroke(context);
+    final bool lit = widget.selected || _focusLit;
+    final String label = widget.underlined
+        ? '${widget.letter}, matches target'
+        : '${widget.letter}, does not match target';
     return Semantics(
-      label: underlined ? '$letter, matches target' : letter,
-      selected: selected,
-      button: onTap != null,
+      label: label,
+      selected: widget.selected,
+      button: widget.onTap != null,
       child: InkWell(
-        onTap: onTap,
+        onTap: widget.onTap,
+        onFocusChange: _handleFocusChange,
         borderRadius: BorderRadius.circular(DesignTokens.tileRadius),
         child: AnimatedContainer(
           duration: DesignTokens.tilePop,
@@ -48,26 +102,31 @@ class LetterTile extends StatelessWidget {
             color: DesignTokens.surface,
             borderRadius: BorderRadius.circular(DesignTokens.tileRadius),
             border: Border.all(
-              color: selected ? DesignTokens.goGreen : DesignTokens.inkOutline,
-              width: selected ? stroke * 1.6 : stroke,
+              color: lit ? DesignTokens.goGreen : DesignTokens.inkOutline,
+              width: lit ? stroke * 1.6 : stroke,
             ),
             // The selected tile lifts: the one shadow in the style, grown,
             // which is the only "glow" a tile is allowed (§3.3).
-            boxShadow: DesignTokens.shadow(context, lift: selected ? 1.8 : 1),
+            boxShadow: DesignTokens.shadow(context, lift: lit ? 1.8 : 1),
           ),
           // Scaled down rather than clipped: at the largest text setting a
           // single letter can be taller than its tile, and rule 24 says the
           // letter stays fully visible rather than losing its top or bottom.
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              letter,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: DesignTokens.inkOutline,
-                decoration: underlined ? TextDecoration.underline : null,
-                decorationColor: DesignTokens.teal,
-                decorationThickness: 3,
+          // The reader gets the letter and its state from the Semantics above.
+          child: ExcludeSemantics(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                widget.letter,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: DesignTokens.inkOutline,
+                  decoration: widget.underlined
+                      ? TextDecoration.underline
+                      : null,
+                  decorationColor: DesignTokens.teal,
+                  decorationThickness: 3,
+                ),
               ),
             ),
           ),

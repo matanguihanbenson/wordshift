@@ -7,6 +7,7 @@ import '../../core/constants/app_strings.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../shared/widgets/chunky_field.dart';
 import '../../shared/widgets/content_frame.dart';
+import '../../shared/widgets/focus_ring.dart';
 import '../../shared/widgets/preview_badge.dart';
 import '../../shared/widgets/primary_button.dart';
 
@@ -60,6 +61,9 @@ class _RoomScreenState extends State<RoomScreen> {
     final ThemeData theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
+        leading: Navigator.of(context).canPop()
+            ? const FocusBackButton()
+            : null,
         title: const Text(AppStrings.roomCode),
         actions: const <Widget>[
           Padding(
@@ -98,11 +102,18 @@ class _RoomScreenState extends State<RoomScreen> {
                         ),
                       ),
                       const SizedBox(height: DesignTokens.gap),
-                      OutlinedButton.icon(
-                        onPressed: _copy,
-                        icon: const Icon(Icons.copy_rounded, size: 18),
-                        label: Text(
-                          _copied ? AppStrings.codeCopied : AppStrings.copyCode,
+                      FocusRing(
+                        borderRadius: BorderRadius.circular(
+                          DesignTokens.tileRadius,
+                        ),
+                        child: OutlinedButton.icon(
+                          onPressed: _copy,
+                          icon: const Icon(Icons.copy_rounded, size: 18),
+                          label: Text(
+                            _copied
+                                ? AppStrings.codeCopied
+                                : AppStrings.copyCode,
+                          ),
                         ),
                       ),
                       const SizedBox(height: DesignTokens.gap / 2),
