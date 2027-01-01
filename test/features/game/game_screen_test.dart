@@ -14,6 +14,7 @@ import 'package:wordshift/features/game/widgets/message_bar.dart';
 import 'package:wordshift/features/game/widgets/turn_banner.dart';
 import 'package:wordshift/features/round_end/round_end_screen.dart';
 
+import '../../support/a11y.dart';
 import '../../support/game_fixture.dart';
 
 /// A fresh two-player board on the FIRE -> SOUR fixture, on a clean store.
@@ -254,7 +255,13 @@ void main() {
 
     expect(controller.roundEnd, RoundEnd.concession);
     expect(find.byType(RoundEndScreen), findsOneWidget);
-    expect(announced, <String>[AppStrings.winnerByConcession('Player 2')]);
+    // A custom name is used on the result line instead of "Player 2" (D-087).
+    expect(announced, <String>[AppStrings.winnerByConcession('Sam')]);
+    expect(find.text(AppStrings.winnerByConcession('Sam')), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(AppStrings.winnerByConcession('Player 2')),
+      findsNothing,
+    );
   });
 
   testWidgets('D-074 · without announcement support the board uses live '
@@ -443,5 +450,83 @@ void main() {
       ),
     );
     handle.dispose();
+  });
+
+  testWidgets('D-087 · the turn banner says a default name once, not twice', (
+    WidgetTester tester,
+  ) async {
+    _supportAnnouncements(tester);
+    final List<String> announced = _captureAnnouncements(tester);
+    final SemanticsHandle handle = tester.ensureSemantics();
+    await _pumpBoard(tester);
+
+    // The turn line already says "Player 1", so the default name is not said
+    // again in speech or in the banner's screen-reader label.
+    expect(announced, <String>["Player 1's turn"]);
+    expect(find.text(AppStrings.turnBanner(1)), findsOneWidget);
+    expect(
+      tester.getSemantics(find.byType(TurnBanner)).label,
+      "Player 1's turn",
+    );
+    expect(find.bySemanticsLabel("Player 1's turn Player 1"), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('D-087 · a default name stays "Player 2" on the result screen', (
+    WidgetTester tester,
+  ) async {
+    _supportAnnouncements(tester);
+    final List<String> announced = _captureAnnouncements(tester);
+    final GameController controller = await _pumpBoard(tester);
+    announced.clear();
+
+    await tester.ensureVisible(find.text(AppStrings.concede));
+    await tester.pump();
+    await tester.tap(find.text(AppStrings.concede));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text(AppStrings.concede),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(controller.roundEnd, RoundEnd.concession);
+    const String headline = 'Player 2 wins by concession.';
+    expect(AppStrings.winnerByConcession('Player 2'), headline);
+    expect(find.text(headline), findsOneWidget);
+    expect(announced, <String>[headline]);
+  });
+
+  testWidgets('D-087 · a refused Submit scrolls the red reason into view with '
+      'the keyboard open', (WidgetTester tester) async {
+    useSurface(tester, const Size(360, 640));
+    // A soft keyboard takes the bottom of the screen, as in the phone run.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    final GameController controller = await _pumpBoard(tester);
+
+    // Select a tile, which focuses the letter field and opens the keyboard;
+    // the board scrolls to keep the field above the keyboard.
+    await tester.ensureVisible(find.text('F'));
+    await tester.pump();
+    await tester.tap(find.text('F'));
+    await tester.pumpAndSettle();
+
+    // Submit without a change is refused.
+    await tester.tap(find.text(AppStrings.submit));
+    await tester.pump();
+    expect(controller.rejection, MoveRejection.sameWord);
+    await tester.pumpAndSettle();
+
+    const String refusal = "That's the same word. Change one letter.";
+    expect(find.text(refusal), findsOneWidget);
+    final Rect messageRect = tester.getRect(find.text(refusal));
+    final Rect viewportRect = tester.getRect(
+      find.byType(SingleChildScrollView),
+    );
+    expect(messageRect.top, greaterThanOrEqualTo(viewportRect.top));
+    expect(messageRect.bottom, lessThanOrEqualTo(viewportRect.bottom));
+    expect(messageRect.bottom, lessThanOrEqualTo(640 - 300));
   });
 }

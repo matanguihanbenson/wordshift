@@ -38,27 +38,34 @@ class ChunkyField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    // Merged, so a screen reader reads the label and the field as one control.
+    // The label sits on the field's own semantics node (D-087), so a reader
+    // hears it with the text box and not only the hint. The visible label is
+    // left out of the reader's tree, so the words are read once.
     return MergeSemantics(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(label, style: theme.textTheme.labelLarge),
+          ExcludeSemantics(
+            child: Text(label, style: theme.textTheme.labelLarge),
+          ),
           const SizedBox(height: DesignTokens.gap / 2),
-          TextField(
-            controller: controller,
-            focusNode: focusNode,
-            onChanged: onChanged,
-            onSubmitted: onSubmitted,
-            textInputAction: textInputAction,
-            maxLength: maxLength,
-            textCapitalization: textCapitalization,
-            decoration: InputDecoration(
-              hintText: hintText,
-              // A character counter under a one-letter or six-character field
-              // is noise, not information.
-              counterText: maxLength == null ? null : '',
+          Semantics(
+            label: label,
+            child: TextField(
+              controller: controller,
+              focusNode: focusNode,
+              onChanged: onChanged,
+              onSubmitted: onSubmitted,
+              textInputAction: textInputAction,
+              maxLength: maxLength,
+              textCapitalization: textCapitalization,
+              decoration: InputDecoration(
+                hintText: hintText,
+                // A character counter under a one-letter or six-character field
+                // is noise, not information.
+                counterText: maxLength == null ? null : '',
+              ),
             ),
           ),
         ],

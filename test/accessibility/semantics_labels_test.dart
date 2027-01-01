@@ -284,8 +284,10 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
 
-    const String headline = 'Player 2 wins by concession.';
-    expect(AppStrings.winnerByConcession('Player 2'), headline);
+    // The fixture names are Riv and Sam, so the winner's entered name is used
+    // instead of "Player 2" (D-087).
+    const String headline = 'Sam wins by concession.';
+    expect(AppStrings.winnerByConcession('Sam'), headline);
     final Finder headlineFinder = find.bySemanticsLabel(headline);
     expect(headlineFinder, findsOneWidget);
     expect(
@@ -337,7 +339,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
     expect(
-      find.bySemanticsLabel('Player 2 wins by concession.'),
+      find.bySemanticsLabel('Sam wins by concession.'),
       findsOneWidget,
     );
     handle.dispose();
@@ -381,6 +383,51 @@ void main() {
       expect(
         tester.getSemantics(button),
         isSemantics(label: label, isButton: true, hasTapAction: true),
+      );
+    }
+    handle.dispose();
+  });
+
+  testWidgets('D-087 · each Setup name field carries its name label on the '
+      'field itself', (WidgetTester tester) async {
+    final SemanticsHandle handle = tester.ensureSemantics();
+    useSurface(tester, const Size(390, 844));
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await pumpPushed(
+      tester,
+      () => SetupScreen(
+        store: GameStore(),
+        words: fixtureWords,
+        common: fixtureWords,
+        snapshot: _emptySnapshot(),
+        mode: GameMode.twoPlayers,
+        pairBuilder: _readyPair,
+      ),
+    );
+    await tester.pump();
+
+    final List<TextField> fields = tester
+        .widgetList<TextField>(find.byType(TextField))
+        .toList();
+    expect(fields, hasLength(2));
+    const List<String> labels = <String>[
+      AppStrings.playerOneLabel,
+      AppStrings.playerTwoLabel,
+    ];
+    for (int i = 0; i < labels.length; i++) {
+      final SemanticsNode node = tester.getSemantics(
+        find.byWidget(fields[i]),
+      );
+      // The label is on the text field's own node, once, above the visible
+      // hint, so a reader hears "Player 1 name" with the box and not only the
+      // "Player 1" hint.
+      final List<String> spoken = node.label.split('\n');
+      expect(spoken.first, labels[i]);
+      expect(spoken.where((String line) => line == labels[i]).length, 1);
+      expect(node.flagsCollection.isTextField, isTrue);
+      expect(
+        find.bySemanticsLabel(RegExp(RegExp.escape(labels[i]))),
+        findsOneWidget,
       );
     }
     handle.dispose();

@@ -60,6 +60,8 @@ class _GameScreenState extends State<GameScreen> {
   late final bool _ownsController;
   final TextEditingController _letterField = TextEditingController();
   final FocusNode _letterFocus = FocusNode();
+  final GlobalKey _scrollKey = GlobalKey();
+  final GlobalKey _messageKey = GlobalKey();
 
   @override
   void initState() {
@@ -119,11 +121,55 @@ class _GameScreenState extends State<GameScreen> {
     if (!mounted) {
       return;
     }
+    if (_controller.rejection != null) {
+      _revealRejection();
+    }
     if (_controller.isRoundOver) {
       _openRoundEnd();
       return;
     }
     await _computerTurnIfNeeded();
+  }
+
+  /// Brings the red refusal line into view after a refused Submit (D-087).
+  ///
+  /// With the soft keyboard open the scroll viewport is short, and the line
+  /// under the ladder can sit above it while the player looks at the letter
+  /// field. After the frame that draws the line, the board scrolls only when
+  /// the line is not fully inside the viewport, so a board where it is already
+  /// visible does not move. The line, its colour and its wording are unchanged.
+  void _revealRejection() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      final BuildContext? messageContext = _messageKey.currentContext;
+      final RenderObject? messageObject = messageContext?.findRenderObject();
+      final RenderObject? viewportObject = _scrollKey.currentContext
+          ?.findRenderObject();
+      if (messageContext == null ||
+          messageObject is! RenderBox ||
+          viewportObject is! RenderBox ||
+          !messageObject.hasSize ||
+          !viewportObject.hasSize) {
+        return;
+      }
+      final Rect message =
+          messageObject.localToGlobal(Offset.zero) & messageObject.size;
+      final Rect viewport =
+          viewportObject.localToGlobal(Offset.zero) & viewportObject.size;
+      if (message.top >= viewport.top && message.bottom <= viewport.bottom) {
+        return;
+      }
+      unawaited(
+        Scrollable.ensureVisible(
+          messageContext,
+          alignment: 0.0,
+          duration: DesignTokens.tilePop,
+          curve: Curves.easeOut,
+        ),
+      );
+    });
   }
 
   /// Gives the computer its turn after a short beat, so the player can read the
@@ -288,6 +334,7 @@ class _GameScreenState extends State<GameScreen> {
                       child: FocusTraversalOrder(
                         order: const NumericFocusOrder(1),
                         child: SingleChildScrollView(
+                          key: _scrollKey,
                           child: Column(
                             children: <Widget>[
                               BoardHeader(
@@ -303,6 +350,7 @@ class _GameScreenState extends State<GameScreen> {
                                 scrollable: false,
                               ),
                               MessageBar(
+                                key: _messageKey,
                                 rejection: _controller.rejection,
                                 message: _controller.rejection == null
                                     ? ''

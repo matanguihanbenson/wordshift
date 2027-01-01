@@ -83,11 +83,12 @@ class _RoundEndScreenState extends State<RoundEndScreen> {
   }
 
   /// The name a result line calls a player: "Computer" for player 2 in a
-  /// computer round, never "Player 2" (D-082).
+  /// computer round, never "Player 2" (D-082); otherwise the name entered on
+  /// Setup, or "Player N" for the default (D-087).
   String _playerLabel(GameController controller, int player) =>
       controller.mode == GameMode.computer && player == 2
       ? AppStrings.computerName
-      : AppStrings.defaultPlayerName(player);
+      : AppStrings.spokenPlayerName(player, controller.names[player - 1]);
 
   /// Why the round stopped, in the terms §6.2 and §7.3 decide it by.
   String _headline(GameController controller) {

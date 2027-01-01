@@ -78,6 +78,17 @@ abstract final class AppStrings {
 
   static String defaultPlayerName(int player) => 'Player $player';
 
+  /// The name to say for a player: the name entered on Setup, or "Player N"
+  /// when the name is empty or already the default (D-087).
+  static String spokenPlayerName(int player, String name) {
+    final String trimmed = name.trim();
+    if (trimmed.isEmpty ||
+        trimmed.toLowerCase() == defaultPlayerName(player).toLowerCase()) {
+      return defaultPlayerName(player);
+    }
+    return trimmed;
+  }
+
   static String pointsLine(int solo, int pvp) => 'Solo $solo · PvP $pvp';
 
   static String pointEarned(String kind, int points) =>
@@ -95,7 +106,8 @@ abstract final class AppStrings {
       'Player 1: $playerOne — Player 2: $playerTwo';
 
   /// [player] is the label the result line shows: "Computer" for player 2 in
-  /// a computer round, otherwise "Player 1" / "Player 2" (D-082).
+  /// a computer round (D-082), otherwise the entered name or "Player 1" /
+  /// "Player 2" for the default (D-087).
   static String winnerReachedTarget(String player, String target) =>
       '$player reached $target!';
 
